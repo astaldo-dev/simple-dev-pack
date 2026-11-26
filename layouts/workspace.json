@@ -1,0 +1,15 @@
+{
+  "name": "Workspace",
+  "tiles": {
+    "row": [
+      { "share": 0.55, "terminal": {} },
+      {
+        "share": 0.45,
+        "column": [
+          { "share": 0.5, "window": { "app": "welcome" } },
+          { "share": 0.5, "window": { "app": "notes" } }
+        ]
+      }
+    ]
+  }
+}

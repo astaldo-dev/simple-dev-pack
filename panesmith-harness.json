@@ -1,0 +1,9 @@
+{
+  "name": "simple",
+  "title": "Simple harness",
+  "description": "A welcome window and notes beside a terminal.",
+  "protocol": 1,
+  "apps": ["apps/welcome", "apps/notes"],
+  "layouts": ["layouts/workspace.json"],
+  "start": "layouts/workspace.json"
+}

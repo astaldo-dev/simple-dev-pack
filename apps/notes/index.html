@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Notes</title>
+<style>
+  html, body { height: 100%; margin: 0; }
+  textarea {
+    box-sizing: border-box; width: 100%; height: 100%; padding: 16px 18px;
+    border: 0; outline: none; resize: none; background: transparent;
+    color: inherit; font: 14px/1.55 var(--font-ui);
+  }
+</style>
+</head>
+<body>
+<textarea id="notes" placeholder="Notes of this window: they stay after a restart." aria-label="Notes"></textarea>
+<script>
+  const notes = document.getElementById("notes");
+  panesmith.memory.load().then((text) => { notes.value = text ?? ""; });
+  let timer;
+  notes.addEventListener("input", () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => panesmith.memory.save(notes.value), 300);
+  });
+</script>
+</body>
+</html>
