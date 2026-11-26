@@ -3,7 +3,22 @@
   "title": "Simple harness",
   "description": "A terminal for your agent beside Files & Git: browse and edit files, see what the agent works on, and a git client for any repository.",
   "protocol": 1,
-  "apps": ["apps/workspace", "apps/empty"],
-  "layouts": ["layouts/workspace.json"],
-  "start": "layouts/workspace.json"
+  "apps": [
+    "apps/workspace",
+    "apps/empty"
+  ],
+  "layouts": [
+    "layouts/workspace.json"
+  ],
+  "start": "layouts/workspace.json",
+  "requires": {
+    "platforms": [
+      "linux",
+      "macos"
+    ],
+    "programs": [
+      "git",
+      "python3"
+    ]
+  }
 }
