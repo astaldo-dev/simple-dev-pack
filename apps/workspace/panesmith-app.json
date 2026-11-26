@@ -1,0 +1,9 @@
+{
+  "name": "workspace",
+  "title": "Files & Git",
+  "html": "index.html",
+  "size": "large",
+  "memory": true,
+  "backend": "backend.py",
+  "terminals": {}
+}

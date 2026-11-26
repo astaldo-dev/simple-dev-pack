@@ -1,0 +1,1609 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Files &amp; Git</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/dialog/dialog.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/mode/simple.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/javascript/javascript.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/python/python.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/markdown/markdown.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/css/css.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/xml/xml.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/htmlmixed/htmlmixed.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/yaml/yaml.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/shell/shell.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/rust/rust.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/clike/clike.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/go/go.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/sql/sql.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/toml/toml.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/diff/diff.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/dockerfile/dockerfile.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/dialog/dialog.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/search/searchcursor.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/search/search.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/search/jump-to-line.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/matchbrackets.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/runmode/runmode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.6/purify.min.js"></script>
+<style>
+:root {
+  --page: #ffffff; --card: #f6f6f8; --sunken: #efeff2; --text: #1d1d1f; --muted: #6e6e73;
+  --line: rgba(0,0,0,.08); --line-strong: rgba(0,0,0,.14); --accent: #007aff; --accent-soft: rgba(0,122,255,.12);
+  --hover: rgba(0,0,0,.045); --selected: rgba(0,122,255,.14);
+  --add: #248a3d; --add-bg: rgba(52,199,89,.14); --del: #d70015; --del-bg: rgba(255,59,48,.12);
+  --warn: #c93400; --danger: #d70015;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  --sans: -apple-system, BlinkMacSystemFont, "Inter", system-ui, sans-serif;
+  --row: 30px;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #1f1f21; --card: #2c2c2e; --sunken: #19191b; --text: #f2f2f7; --muted: #9a9aa1;
+    --line: rgba(255,255,255,.08); --line-strong: rgba(255,255,255,.16); --accent: #0a84ff; --accent-soft: rgba(10,132,255,.16);
+    --hover: rgba(255,255,255,.06); --selected: rgba(10,132,255,.24);
+    --add: #30d158; --add-bg: rgba(48,209,88,.14); --del: #ff6961; --del-bg: rgba(255,69,58,.15);
+    --warn: #ff9f0a; --danger: #ff6961;
+    color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { background: var(--page); color: var(--text); font: 13px/1.45 var(--sans); overflow: hidden; display: flex; flex-direction: column; }
+button { font: inherit; color: inherit; }
+input { font: inherit; color: inherit; }
+.hidden { display: none !important; }
+.muted { color: var(--muted); }
+.mono { font-family: var(--mono); }
+
+/* the bar */
+.bar { display: flex; align-items: center; gap: 10px; padding: 6px 10px; border-bottom: 1px solid var(--line); background: var(--card); flex: none; position: relative; }
+.seg { display: inline-flex; background: var(--sunken); border: 1px solid var(--line); border-radius: 8px; padding: 2px; }
+.seg button { border: 0; background: transparent; padding: 3px 12px; border-radius: 6px; cursor: pointer; color: var(--muted); font-weight: 500; }
+.seg button.on { background: var(--page); color: var(--text); box-shadow: 0 0 0 1px var(--line); }
+.search { flex: 1; max-width: 520px; margin-left: auto; position: relative; }
+.search input { width: 100%; border: 1px solid var(--line-strong); background: var(--page); border-radius: 8px; padding: 4px 10px 4px 28px; outline: none; }
+.search input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.search svg { position: absolute; left: 9px; top: 50%; transform: translateY(-50%); width: 13px; height: 13px; stroke: var(--muted); }
+.results { position: absolute; top: calc(100% + 4px); right: 10px; width: min(720px, calc(100% - 20px)); max-height: 60vh; overflow: auto; background: var(--page); border: 1px solid var(--line-strong); border-radius: 10px; box-shadow: 0 12px 32px rgba(0,0,0,.18); z-index: 50; padding: 6px 0; }
+.results h4 { margin: 6px 12px 2px; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); font-weight: 600; }
+.results .hit { padding: 3px 12px; cursor: pointer; display: flex; gap: 8px; align-items: baseline; white-space: nowrap; overflow: hidden; }
+.results .hit:hover, .results .hit.sel { background: var(--hover); }
+.results .hit .where { color: var(--muted); font-family: var(--mono); font-size: 11.5px; flex: none; }
+.results .hit .what { font-family: var(--mono); font-size: 12px; overflow: hidden; text-overflow: ellipsis; }
+.results mark { background: var(--accent-soft); color: inherit; border-radius: 2px; }
+.results .note { padding: 6px 12px; color: var(--muted); }
+
+/* main split */
+main { flex: 1; display: flex; min-height: 0; }
+.pane { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+#files { flex: 0 0 var(--files-width, 45%); }
+#git { flex: 1 1 0; }
+main.only-git #files, main.only-git #split { display: none; }
+main.only-files #git, main.only-files #split { display: none; }
+main.only-files #files { flex: 1 1 0; }
+.divider { flex: 0 0 5px; cursor: col-resize; background: var(--line); position: relative; }
+.divider:hover, .divider.drag { background: var(--accent); }
+.vdivider { flex: 0 0 1px; background: var(--line); position: relative; cursor: col-resize; }
+.vdivider::after { content: ""; position: absolute; inset: 0 -3px; }
+.vdivider:hover, .vdivider.drag { background: var(--accent); }
+
+.tool { border: 1px solid transparent; background: transparent; border-radius: 6px; padding: 2px 8px; cursor: pointer; color: var(--text); display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.tool:hover { background: var(--hover); }
+.tool:disabled { opacity: .45; cursor: default; background: transparent; }
+.tool.primary { background: var(--accent); color: #fff; }
+.tool.primary:hover { filter: brightness(1.08); }
+.tool svg { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.icon { width: 22px; height: 22px; padding: 0; justify-content: center; }
+.head { display: flex; align-items: center; gap: 4px; padding: 4px 6px; border-bottom: 1px solid var(--line); min-height: 33px; flex: none; }
+.head .title { font-weight: 600; padding: 0 4px; }
+.grow { flex: 1; }
+.empty { margin: auto; text-align: center; color: var(--muted); padding: 24px; max-width: 360px; }
+.empty b { color: var(--text); display: block; margin-bottom: 4px; font-weight: 600; }
+.empty .tool { margin-top: 10px; }
+
+/* files */
+.files-body { flex: 1; display: flex; min-height: 0; }
+.tree { flex: 0 0 var(--tree-width, 240px); overflow-y: auto; overflow-x: hidden; padding: 4px 0 12px; background: var(--card); }
+.group { margin-top: 6px; }
+.group-head { display: flex; align-items: center; gap: 4px; padding: 3px 8px 3px 6px; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); font-weight: 600; cursor: pointer; user-select: none; }
+.group-head .twist { width: 12px; font-size: 9px; text-align: center; flex: none; }
+.group-head .count { font-weight: 500; }
+.more-link { padding: 2px 8px 2px 26px; color: var(--accent); cursor: pointer; font-size: 12px; }
+.more-link:hover { text-decoration: underline; }
+.group-head .name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.group-head .tool { padding: 0 4px; visibility: hidden; text-transform: none; letter-spacing: 0; }
+.group-head:hover .tool { visibility: visible; }
+.node { display: flex; align-items: center; gap: 4px; height: 24px; padding-right: 8px; cursor: pointer; white-space: nowrap; }
+.node:hover { background: var(--hover); }
+.node.sel { background: var(--selected); }
+.node .twist { width: 14px; flex: none; text-align: center; color: var(--muted); font-size: 9px; }
+.node .label { overflow: hidden; text-overflow: ellipsis; }
+.node .label.dir { font-weight: 500; }
+.node .dim { color: var(--muted); }
+.node .badge { font-size: 10px; font-weight: 700; border-radius: 4px; padding: 0 4px; flex: none; }
+.node .badge.changed { color: var(--warn); background: color-mix(in srgb, var(--warn) 14%, transparent); }
+.node .badge.read { color: var(--muted); background: var(--hover); }
+.node .x { margin-left: auto; visibility: hidden; color: var(--muted); padding: 0 4px; border-radius: 4px; }
+.node:hover .x { visibility: visible; }
+.node .x:hover { background: var(--hover); color: var(--text); }
+.addfile { display: flex; gap: 4px; padding: 4px 8px; }
+.addfile input { flex: 1; min-width: 0; border: 1px solid var(--line-strong); border-radius: 6px; padding: 2px 6px; background: var(--page); font-family: var(--mono); font-size: 12px; outline: none; }
+.addfile input:focus { border-color: var(--accent); }
+
+.editor { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.tabs { display: flex; overflow-x: auto; border-bottom: 1px solid var(--line); background: var(--card); flex: none; min-height: 33px; }
+.tabs::-webkit-scrollbar { height: 0; }
+.tab { display: flex; align-items: center; gap: 6px; padding: 0 6px 0 12px; border-right: 1px solid var(--line); cursor: pointer; white-space: nowrap; color: var(--muted); max-width: 220px; }
+.tab .name { overflow: hidden; text-overflow: ellipsis; }
+.tab.on { background: var(--page); color: var(--text); box-shadow: inset 0 -2px 0 var(--accent); }
+.tab .close { width: 18px; height: 18px; border-radius: 4px; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; line-height: 1; }
+.tab .close:hover { background: var(--hover); }
+.tab.dirty .close::before { content: "●"; font-size: 9px; }
+.tab.dirty .close span { display: none; }
+.tab.dirty .close:hover::before { content: none; }
+.tab.dirty .close:hover span { display: inline; }
+.filebar { display: flex; align-items: center; gap: 4px; padding: 3px 6px; border-bottom: 1px solid var(--line); flex: none; }
+.filebar .path { font-family: var(--mono); font-size: 11.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; direction: rtl; text-align: left; flex: 1; }
+.seg.small button { padding: 1px 9px; font-size: 12px; }
+.view { flex: 1; display: flex; min-height: 0; }
+.cmwrap { flex: 1; min-width: 0; position: relative; }
+.cmwrap .CodeMirror { position: absolute; inset: 0; height: auto; }
+.preview { flex: 1; min-width: 0; overflow: auto; padding: 16px 24px 40px; border-left: 1px solid var(--line); font-size: 14px; line-height: 1.6; }
+.view.md-preview .cmwrap { display: none; }
+.view.md-preview .preview { border-left: 0; }
+.view.md-edit .preview { display: none; }
+.preview h1, .preview h2, .preview h3 { line-height: 1.25; font-weight: 600; margin: 1.2em 0 .5em; }
+.preview h1 { font-size: 1.6em; letter-spacing: -.02em; border-bottom: 1px solid var(--line); padding-bottom: .3em; }
+.preview h2 { font-size: 1.3em; letter-spacing: -.015em; border-bottom: 1px solid var(--line); padding-bottom: .25em; }
+.preview h3 { font-size: 1.1em; }
+.preview :first-child { margin-top: 0; }
+.preview a { color: var(--accent); }
+.preview code { font-family: var(--mono); font-size: .88em; background: var(--card); border-radius: 4px; padding: .1em .35em; }
+.preview pre { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; overflow: auto; }
+.preview pre code { background: none; padding: 0; font-size: 12.5px; }
+.preview blockquote { margin: 0; padding: 0 1em; color: var(--muted); border-left: 3px solid var(--line-strong); }
+.preview table { border-collapse: collapse; }
+.preview th, .preview td { border: 1px solid var(--line-strong); padding: 4px 10px; }
+.preview th { background: var(--card); }
+.preview img { max-width: 100%; }
+.preview hr { border: 0; border-top: 1px solid var(--line); }
+.notice { margin: auto; color: var(--muted); text-align: center; padding: 20px; }
+
+/* CodeMirror in the theme */
+.CodeMirror { background: var(--page); color: var(--text); font-family: var(--mono); font-size: 12.5px; line-height: 1.5; }
+.CodeMirror-gutters { background: var(--page); border-right: 1px solid var(--line); }
+.CodeMirror-linenumber { color: var(--muted); opacity: .7; }
+.CodeMirror-cursor { border-left-color: var(--text); }
+.CodeMirror-selected, .CodeMirror-focused .CodeMirror-selected { background: var(--selected) !important; }
+.CodeMirror-matchingbracket { color: var(--accent) !important; text-decoration: underline; }
+.CodeMirror-dialog { background: var(--card); color: var(--text); border-color: var(--line) !important; font-family: var(--sans); padding: 4px 8px; }
+.CodeMirror-dialog input { color: var(--text); font-family: var(--mono); }
+.cm-searching { background: rgba(255, 214, 10, .35); }
+.found-line { background: var(--accent-soft); }
+.cm-s-default .cm-keyword, .ps-code .cm-keyword { color: #ad3da4; }
+.cm-s-default .cm-atom, .ps-code .cm-atom, .cm-s-default .cm-number, .ps-code .cm-number { color: #272ad8; }
+.cm-s-default .cm-def, .ps-code .cm-def { color: #0f68a0; }
+.cm-s-default .cm-variable-2, .ps-code .cm-variable-2, .cm-s-default .cm-variable-3, .ps-code .cm-variable-3, .cm-s-default .cm-type, .ps-code .cm-type { color: #3e8087; }
+.cm-s-default .cm-property, .ps-code .cm-property { color: #326d74; }
+.cm-s-default .cm-string, .ps-code .cm-string, .cm-s-default .cm-string-2, .ps-code .cm-string-2 { color: #d12f1b; }
+.cm-s-default .cm-comment, .ps-code .cm-comment { color: #707f8c; font-style: italic; }
+.cm-s-default .cm-tag, .ps-code .cm-tag { color: #ad3da4; }
+.cm-s-default .cm-attribute, .ps-code .cm-attribute { color: #947100; }
+.cm-s-default .cm-meta, .ps-code .cm-meta, .cm-s-default .cm-builtin, .ps-code .cm-builtin { color: #804fb8; }
+.cm-s-default .cm-header, .ps-code .cm-header { color: #0f68a0; font-weight: 600; }
+.cm-s-default .cm-link, .cm-s-default .cm-url { color: var(--accent); }
+.cm-s-default .cm-positive, .ps-code .cm-positive { color: var(--add); }
+.cm-s-default .cm-negative, .ps-code .cm-negative { color: var(--del); }
+.cm-s-default .cm-quote { color: var(--muted); }
+@media (prefers-color-scheme: dark) {
+  .cm-s-default .cm-keyword, .ps-code .cm-keyword { color: #ff7ab2; }
+  .cm-s-default .cm-atom, .ps-code .cm-atom, .cm-s-default .cm-number, .ps-code .cm-number { color: #d9c97c; }
+  .cm-s-default .cm-def, .ps-code .cm-def { color: #6bdfff; }
+  .cm-s-default .cm-variable-2, .ps-code .cm-variable-2, .cm-s-default .cm-variable-3, .ps-code .cm-variable-3, .cm-s-default .cm-type, .ps-code .cm-type { color: #acf2e4; }
+  .cm-s-default .cm-property, .ps-code .cm-property { color: #78c2b3; }
+  .cm-s-default .cm-string, .ps-code .cm-string, .cm-s-default .cm-string-2, .ps-code .cm-string-2 { color: #ff8170; }
+  .cm-s-default .cm-comment, .ps-code .cm-comment { color: #7f8c98; }
+  .cm-s-default .cm-tag, .ps-code .cm-tag { color: #ff7ab2; }
+  .cm-s-default .cm-attribute, .ps-code .cm-attribute { color: #e5cfa0; }
+  .cm-s-default .cm-meta, .ps-code .cm-meta, .cm-s-default .cm-builtin, .ps-code .cm-builtin { color: #dabaff; }
+  .cm-s-default .cm-header, .ps-code .cm-header { color: #6bdfff; }
+  .cm-s-default .cm-variable, .cm-s-default .cm-qualifier { color: var(--text); }
+}
+
+/* git */
+.gtabs { display: flex; align-items: stretch; border-bottom: 1px solid var(--line); background: var(--card); flex: none; min-height: 33px; overflow-x: auto; }
+.gtabs::-webkit-scrollbar { height: 0; }
+.gtabs .tab { padding-left: 10px; }
+.gtabs .tab svg { width: 13px; height: 13px; stroke: currentColor; fill: none; stroke-width: 1.7; flex: none; }
+.gtabs .addrepo { margin: 0 4px; align-self: center; }
+.gbody { flex: 1; display: flex; min-height: 0; }
+.gside { flex: 0 0 var(--side-width, 220px); overflow-y: auto; overflow-x: hidden; background: var(--card); padding: 4px 0 12px; position: relative; }
+.gside.collapsed { flex-basis: 30px; overflow: hidden; }
+.gside.collapsed > :not(.sidehead) { display: none; }
+.gside.collapsed .sidehead { flex-direction: column; padding: 4px 0; }
+.gside.collapsed .sidehead > :not(.collapse) { display: none; }
+.sidehead { display: flex; align-items: center; gap: 0; padding: 2px 4px 4px; border-bottom: 1px solid var(--line); margin-bottom: 4px; }
+.sidehead .tool:not(.icon) { padding: 2px 5px; font-size: 12px; gap: 3px; }
+.sidehead .collapse svg { transition: transform .15s; }
+.gside.collapsed .collapse svg { transform: rotate(180deg); }
+.gside.collapsed { cursor: pointer; }
+.sect-head { display: flex; align-items: center; gap: 4px; padding: 4px 8px 2px 6px; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); font-weight: 600; cursor: pointer; user-select: none; }
+.sect-head .count { margin-left: auto; font-weight: 500; }
+.sect-head .twist { width: 12px; font-size: 9px; text-align: center; }
+.ref { display: flex; align-items: center; gap: 6px; height: 24px; padding: 0 6px 0 22px; cursor: pointer; white-space: nowrap; }
+.ref.sub { padding-left: 34px; }
+.ref:hover { background: var(--hover); }
+.ref.sel { background: var(--selected); }
+.ref .label { overflow: hidden; text-overflow: ellipsis; flex: 1; }
+.ref.current .label { font-weight: 600; }
+.ref .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); flex: none; }
+.ref .dot.off { background: transparent; border: 1px solid var(--line-strong); }
+.ref .track { font-size: 11px; color: var(--muted); font-family: var(--mono); }
+.ref .acts { display: none; gap: 0; }
+.ref:hover .acts { display: inline-flex; }
+.ref:hover .track { display: none; }
+.ref .acts .tool { padding: 0 3px; height: 20px; }
+.ref .acts .tool svg { width: 13px; height: 13px; }
+.remote-name { padding-left: 22px; }
+
+.gmain { flex: 1; min-width: 0; display: flex; flex-direction: column; position: relative; overflow: hidden; }
+.ghead { display: grid; grid-template-columns: var(--c-branch, 180px) 5px var(--c-graph, 160px) 5px 1fr; border-bottom: 1px solid var(--line); flex: none; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); font-weight: 600; background: var(--card); }
+.ghead > div:not(.colgrip) { padding: 6px 8px; overflow: hidden; white-space: nowrap; }
+.colgrip { cursor: col-resize; position: relative; }
+.colgrip::after { content: ""; position: absolute; left: 2px; top: 5px; bottom: 5px; width: 1px; background: var(--line-strong); }
+.colgrip:hover::after, .colgrip.drag::after { background: var(--accent); width: 2px; left: 1.5px; }
+.glist { flex: 1; overflow: auto; position: relative; }
+.grow-row { display: grid; grid-template-columns: var(--c-branch, 180px) 5px var(--c-graph, 160px) 5px 1fr; height: var(--row); cursor: pointer; }
+.grow-row:hover { background: var(--hover); }
+.grow-row.sel { background: var(--selected); }
+.grow-row.head-row .subject { font-weight: 600; }
+.grow-row > div { overflow: hidden; display: flex; align-items: center; min-width: 0; }
+.cell-branch { gap: 4px; padding: 0 6px; justify-content: flex-end; }
+.cell-graph { overflow: hidden; }
+.cell-graph svg { display: block; flex: none; }
+.cell-text { gap: 8px; padding: 0 8px; white-space: nowrap; }
+.cell-text .subject { overflow: hidden; text-overflow: ellipsis; flex: 1 1 auto; min-width: min(160px, 50%); }
+.cell-text .meta { color: var(--muted); font-size: 11.5px; flex: 0 100 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.cell-text .sha { color: var(--muted); font-family: var(--mono); font-size: 11px; flex: 0 100 auto; min-width: 0; overflow: hidden; }
+.pill { display: inline-flex; align-items: center; gap: 3px; border-radius: 999px; padding: 0 7px; height: 19px; font-size: 11.5px; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; border: 1px solid transparent; flex-shrink: 1; min-width: 0; }
+.pill span { overflow: hidden; text-overflow: ellipsis; }
+.pill svg { width: 11px; height: 11px; flex: none; stroke: currentColor; fill: none; stroke-width: 2; }
+.pill.local { font-weight: 600; }
+.pill.remote { background: transparent !important; }
+.pill.tag { color: var(--muted); border-color: var(--line-strong); background: transparent; }
+.pill.more { color: var(--muted); background: var(--hover); flex: none; }
+.pill.wip { color: var(--muted); border: 1px dashed var(--line-strong); }
+
+.gdetail { flex: 0 0 var(--detail-width, 320px); overflow: auto; background: var(--card); display: flex; flex-direction: column; }
+.gdetail .dhead { display: flex; align-items: center; padding: 4px 6px 4px 12px; border-bottom: 1px solid var(--line); min-height: 33px; gap: 6px; }
+.gdetail .dhead .title { font-weight: 600; flex: 1; }
+.dsection { padding: 10px 12px; border-bottom: 1px solid var(--line); }
+.dsection .subject { font-weight: 600; font-size: 14px; line-height: 1.35; white-space: pre-wrap; word-break: break-word; }
+.dsection .body { white-space: pre-wrap; word-break: break-word; margin-top: 6px; color: var(--text); font-size: 12.5px; }
+.kv { display: grid; grid-template-columns: 70px 1fr; gap: 3px 8px; font-size: 12.5px; }
+.kv .k { color: var(--muted); }
+.kv .v { word-break: break-all; }
+.who { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.avatar { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 700; font-size: 11px; flex: none; }
+.copy { cursor: pointer; border-radius: 4px; padding: 0 3px; font-family: var(--mono); font-size: 12px; }
+.copy:hover { background: var(--hover); }
+.changes-head { display: flex; align-items: center; padding: 8px 12px 4px; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); font-weight: 600; }
+.change { display: flex; align-items: center; gap: 8px; padding: 3px 12px; cursor: pointer; white-space: nowrap; }
+.change:hover { background: var(--hover); }
+.change.sel { background: var(--selected); }
+.change .st { width: 16px; height: 16px; border-radius: 4px; font-size: 10px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; flex: none; }
+.st.A { color: var(--add); background: var(--add-bg); }
+.st.D { color: var(--del); background: var(--del-bg); }
+.st.M { color: var(--warn); background: color-mix(in srgb, var(--warn) 14%, transparent); }
+.st.R, .st.C, .st.T { color: var(--accent); background: var(--accent-soft); }
+.change .file { overflow: hidden; text-overflow: ellipsis; flex: 1; direction: rtl; text-align: left; }
+.change .file b { font-weight: 500; }
+.change .n { font-family: var(--mono); font-size: 11px; flex: none; }
+.change .n .a { color: var(--add); }
+.change .n .d { color: var(--del); }
+
+.diffview { position: absolute; inset: 0; background: var(--page); display: flex; flex-direction: column; z-index: 5; }
+.diffbody { flex: 1; overflow: auto; font-family: var(--mono); font-size: 12px; line-height: 1.5; }
+.diffbody table { border-collapse: collapse; min-width: 100%; }
+.diffbody td { padding: 0 8px; white-space: pre; vertical-align: top; }
+.diffbody td.ln { color: var(--muted); text-align: right; user-select: none; width: 1%; padding: 0 6px; opacity: .75; }
+.diffbody tr.add td.code { background: var(--add-bg); }
+.diffbody tr.add td.ln { background: var(--add-bg); }
+.diffbody tr.del td.code { background: var(--del-bg); }
+.diffbody tr.del td.ln { background: var(--del-bg); }
+.diffbody tr.hunk td { background: var(--accent-soft); color: var(--muted); padding-top: 3px; padding-bottom: 3px; }
+.diffbody tr.meta td { color: var(--muted); }
+.diffbody .sign { user-select: none; display: inline-block; width: 1.2em; color: var(--muted); }
+
+.statusline { display: flex; gap: 10px; align-items: center; padding: 3px 10px; border-top: 1px solid var(--line); background: var(--card); color: var(--muted); font-size: 12px; flex: none; min-height: 25px; }
+.statusline .msg { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.statusline .msg.err { color: var(--danger); }
+.spin { width: 12px; height: 12px; border: 2px solid var(--line-strong); border-top-color: var(--accent); border-radius: 50%; animation: spin .8s linear infinite; flex: none; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.modal-back { position: fixed; inset: 0; background: rgba(0,0,0,.28); display: flex; align-items: center; justify-content: center; z-index: 100; }
+.modal { background: var(--page); border: 1px solid var(--line-strong); border-radius: 12px; box-shadow: 0 20px 50px rgba(0,0,0,.3); padding: 18px 20px 14px; width: min(420px, calc(100% - 32px)); }
+.modal h3 { margin: 0 0 6px; font-size: 15px; font-weight: 600; }
+.modal p { margin: 0 0 14px; color: var(--muted); white-space: pre-wrap; word-break: break-word; }
+.modal .row { display: flex; justify-content: flex-end; gap: 8px; }
+.modal .tool { border: 1px solid var(--line-strong); padding: 4px 14px; }
+.modal .tool.primary { border-color: transparent; }
+.modal .tool.danger { background: var(--danger); color: #fff; border-color: transparent; }
+.menu { position: fixed; background: var(--page); border: 1px solid var(--line-strong); border-radius: 8px; box-shadow: 0 10px 28px rgba(0,0,0,.2); padding: 4px; z-index: 90; min-width: 170px; }
+.menu div { padding: 4px 10px; border-radius: 5px; cursor: pointer; white-space: nowrap; }
+.menu div:hover { background: var(--accent); color: #fff; }
+.menu div.danger { color: var(--danger); }
+.menu div.danger:hover { background: var(--danger); color: #fff; }
+.menu hr { border: 0; border-top: 1px solid var(--line); margin: 4px 0; }
+</style>
+</head>
+<body>
+<div class="bar">
+  <div class="seg" id="modes">
+    <button data-mode="git">Git</button>
+    <button data-mode="both">Both</button>
+    <button data-mode="files">Files</button>
+  </div>
+  <div class="search">
+    <svg viewBox="0 0 16 16" fill="none" stroke-width="1.8" stroke-linecap="round"><circle cx="7" cy="7" r="4.8"/><path d="M10.6 10.6 14 14"/></svg>
+    <input id="global" type="search" placeholder="Search files and commits" spellcheck="false" autocomplete="off">
+  </div>
+  <div class="results hidden" id="results"></div>
+</div>
+<main id="main" class="only-git">
+  <section class="pane" id="files">
+    <div class="files-body">
+      <nav class="tree" id="tree"></nav>
+      <div class="vdivider" id="treeGrip"></div>
+      <div class="editor">
+        <div class="tabs" id="ftabs"></div>
+        <div class="filebar hidden" id="filebar">
+          <span class="path" id="fpath"></span>
+          <div class="seg small hidden" id="mdmodes"><button data-md="edit">Edit</button><button data-md="split">Split</button><button data-md="preview">Preview</button></div>
+          <button class="tool" id="format" title="Pretty print">Format</button>
+          <button class="tool" id="findInFile" title="Search in the file (Ctrl+F)"><svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.8"/><path d="M10.6 10.6 14 14"/></svg></button>
+          <button class="tool primary" id="save" disabled>Save</button>
+        </div>
+        <div class="view" id="view">
+          <div class="cmwrap" id="cmwrap"></div>
+          <div class="preview hidden" id="preview"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+  <div class="divider" id="split"></div>
+  <section class="pane" id="git">
+    <div class="gtabs" id="gtabs"></div>
+    <div class="gbody" id="gbody"></div>
+  </section>
+</main>
+<div class="statusline"><span class="spin hidden" id="spin"></span><span class="msg" id="status"></span><span id="sessionInfo"></span></div>
+
+<script>
+"use strict";
+(() => {
+const $ = (id) => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+const svgNS = "http://www.w3.org/2000/svg";
+const ICON = {
+  folder: '<svg viewBox="0 0 16 16"><path d="M2 4.5A1.5 1.5 0 0 1 3.5 3h2.8l1.4 1.5h4.8A1.5 1.5 0 0 1 14 6v5.5A1.5 1.5 0 0 1 12.5 13h-9A1.5 1.5 0 0 1 2 11.5z"/></svg>',
+  repo: '<svg viewBox="0 0 16 16"><circle cx="4.5" cy="3.5" r="1.5"/><circle cx="4.5" cy="12.5" r="1.5"/><circle cx="11.5" cy="6" r="1.5"/><path d="M4.5 5v6M11.5 7.5c0 2-2 2.5-7 3.5"/></svg>',
+  plus: '<svg viewBox="0 0 16 16"><path d="M8 3v10M3 8h10"/></svg>',
+  file: '<svg viewBox="0 0 16 16"><path d="M4 2h5l3 3v9H4z"/><path d="M9 2v3h3"/></svg>',
+  trash: '<svg viewBox="0 0 16 16"><path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8.5h5.8l.6-8.5"/></svg>',
+  check: '<svg viewBox="0 0 16 16"><path d="M3 8.5 6.5 12 13 4.5"/></svg>',
+  push: '<svg viewBox="0 0 16 16"><path d="M8 13V3M4 7l4-4 4 4"/></svg>',
+  pull: '<svg viewBox="0 0 16 16"><path d="M8 3v10M4 9l4 4 4-4"/></svg>',
+  fetch: '<svg viewBox="0 0 16 16"><path d="M13 8a5 5 0 1 1-1.5-3.6M13 3v3h-3"/></svg>',
+  left: '<svg viewBox="0 0 16 16"><path d="M10 3 5 8l5 5"/></svg>',
+  close: '<svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></svg>',
+  branch: '<svg viewBox="0 0 16 16"><circle cx="5" cy="3.5" r="1.5"/><circle cx="5" cy="12.5" r="1.5"/><circle cx="11" cy="5.5" r="1.5"/><path d="M5 5v6M11 7c0 2.5-3 3-6 4"/></svg>',
+  cloud: '<svg viewBox="0 0 16 16"><path d="M4.5 12.5a3 3 0 0 1-.3-6 4 4 0 0 1 7.7.9 2.6 2.6 0 0 1-.4 5.1z"/></svg>',
+  tag: '<svg viewBox="0 0 16 16"><path d="M2.5 2.5h5l6 6-5 5-6-6z"/><circle cx="5.5" cy="5.5" r="1"/></svg>',
+  stash: '<svg viewBox="0 0 16 16"><path d="M2.5 6h11v6.5h-11zM4 3.5h8"/></svg>',
+};
+const iconTool = (name, title, onClick, cls = "") => { const b = el("button", "tool icon " + cls); b.innerHTML = ICON[name]; b.title = title; b.addEventListener("click", (e) => { e.stopPropagation(); onClick(e); }); return b; };
+const sep = (path) => (path.includes("\\") && !path.includes("/") ? "\\" : "/");
+const baseName = (path) => path.split(/[\\/]/).filter(Boolean).pop() || path;
+const dirName = (path) => { const i = Math.max(path.lastIndexOf("/"), path.lastIndexOf("\\")); return i > 0 ? path.slice(0, i) : path; };
+const join = (dir, name) => dir.replace(/[\\/]+$/, "") + sep(dir) + name;
+const within = (path, root) => path === root || path.startsWith(root.replace(/[\\/]+$/, "") + sep(root));
+const relative = (path, root) => (within(path, root) && path !== root ? path.slice(root.replace(/[\\/]+$/, "").length + 1) : path);
+const home = (path) => path;
+
+// ------------------------------------------------------------ backend
+const api = window.panesmith;
+const pending = new Map();
+let nextId = 1;
+const listeners = {};
+function request(op, args = {}) {
+  if (!api || !api.backend) return Promise.reject(new Error("This window has no backend."));
+  const id = nextId++;
+  return new Promise((resolve, reject) => {
+    pending.set(id, { resolve, reject });
+    api.backend.send({ id, op, ...args }).catch((e) => { pending.delete(id); reject(e); });
+  });
+}
+if (api && api.backend) {
+  api.backend.onMessage((m) => {
+    if (m && m.event) { (listeners[m.event] || []).forEach((f) => f(m)); return; }
+    const p = m && pending.get(m.id);
+    if (!p) return;
+    pending.delete(m.id);
+    if (m.ok) p.resolve(m.result); else p.reject(new Error(m.error || "failed"));
+  });
+  api.backend.onExit(({ error, code }) => status(`The backend ended${code !== null ? ` (${code})` : ""}${error ? ": " + error : ""}. Is Python 3 installed?`, true));
+}
+const on = (event, f) => (listeners[event] = listeners[event] || []).push(f);
+
+// ------------------------------------------------------------ status
+let busy = 0;
+function status(text, error = false) { const s = $("status"); s.textContent = text || ""; s.className = "msg" + (error ? " err" : ""); s.title = text || ""; }
+async function working(text, work) {
+  busy++; $("spin").classList.remove("hidden"); status(text);
+  try { const r = await work(); return r; }
+  catch (e) { status(e.message || String(e), true); throw e; }
+  finally { if (--busy === 0) $("spin").classList.add("hidden"); }
+}
+
+// ------------------------------------------------------------ dialogs
+function ask({ title, text, yes = "OK", no = "Cancel", danger = false, extra = null }) {
+  return new Promise((resolve) => {
+    const back = el("div", "modal-back");
+    const box = el("div", "modal");
+    box.append(el("h3", "", title));
+    if (text) box.append(el("p", "", text));
+    const row = el("div", "row");
+    const done = (v) => { back.remove(); document.removeEventListener("keydown", key, true); resolve(v); };
+    const cancel = el("button", "tool", no); cancel.addEventListener("click", () => done(false));
+    row.append(cancel);
+    if (extra) { const x = el("button", "tool", extra.label); x.addEventListener("click", () => done(extra.value)); row.append(x); }
+    const ok = el("button", "tool " + (danger ? "danger" : "primary"), yes); ok.addEventListener("click", () => done(true));
+    row.append(ok);
+    box.append(row); back.append(box);
+    back.addEventListener("mousedown", (e) => { if (e.target === back) done(false); });
+    const key = (e) => { if (e.key === "Escape") { e.preventDefault(); done(false); } if (e.key === "Enter") { e.preventDefault(); done(true); } };
+    document.addEventListener("keydown", key, true);
+    document.body.append(back);
+    ok.focus();
+  });
+}
+let openMenu = null;
+function menu(x, y, items) {
+  closeMenu();
+  const m = el("div", "menu");
+  for (const item of items) {
+    if (item === "-") { m.append(el("hr")); continue; }
+    const d = el("div", item.danger ? "danger" : "", item.label);
+    d.addEventListener("click", () => { closeMenu(); item.run(); });
+    m.append(d);
+  }
+  document.body.append(m);
+  const r = m.getBoundingClientRect();
+  m.style.left = Math.min(x, innerWidth - r.width - 6) + "px";
+  m.style.top = Math.min(y, innerHeight - r.height - 6) + "px";
+  openMenu = m;
+}
+function closeMenu() { if (openMenu) { openMenu.remove(); openMenu = null; } }
+document.addEventListener("mousedown", (e) => { if (openMenu && !openMenu.contains(e.target)) closeMenu(); });
+
+// ------------------------------------------------------------ state
+const state = {
+  mode: "git", filesWidth: 45, treeWidth: 240, sideWidth: 220, detailWidth: 320, sideCollapsed: false,
+  cols: { branch: 180, graph: 160 }, roots: [], added: [], repos: [], activeRepo: null,
+  open: [], active: null, expanded: {}, collapsed: {}, sections: { local: true, remote: true, worktrees: true, stashes: true, tags: false },
+};
+let saveTimer = null;
+function remember() {
+  if (!api || !api.memory) return;
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    const kept = { ...state, open: openFiles.filter((f) => f.path).map((f) => f.path), active: activeFile ? activeFile.path : null };
+    api.memory.save(JSON.stringify(kept)).catch(() => {});
+  }, 400);
+}
+
+// ------------------------------------------------------------ layout
+function setMode(mode) {
+  state.mode = mode;
+  $("main").className = mode === "git" ? "only-git" : mode === "files" ? "only-files" : "";
+  for (const b of $("modes").children) b.classList.toggle("on", b.dataset.mode === mode);
+  if (mode !== "git" && editor) setTimeout(() => editor.refresh(), 0);
+  remember();
+}
+$("modes").addEventListener("click", (e) => { const m = e.target.dataset && e.target.dataset.mode; if (m) setMode(m); });
+
+function drag(grip, onMove, onEnd) {
+  grip.addEventListener("mousedown", (e) => {
+    e.preventDefault();
+    grip.classList.add("drag");
+    const move = (ev) => onMove(ev);
+    const up = () => { grip.classList.remove("drag"); document.removeEventListener("mousemove", move); document.removeEventListener("mouseup", up); document.body.style.cursor = ""; if (onEnd) onEnd(); remember(); };
+    document.body.style.cursor = "col-resize";
+    document.addEventListener("mousemove", move);
+    document.addEventListener("mouseup", up);
+  });
+}
+function applySizes() {
+  const root = document.documentElement.style;
+  root.setProperty("--files-width", state.filesWidth + "%");
+  root.setProperty("--tree-width", state.treeWidth + "px");
+  root.setProperty("--side-width", state.sideWidth + "px");
+  root.setProperty("--detail-width", state.detailWidth + "px");
+  root.setProperty("--c-branch", state.cols.branch + "px");
+  root.setProperty("--c-graph", state.cols.graph + "px");
+}
+drag($("split"), (e) => { const r = $("main").getBoundingClientRect(); state.filesWidth = Math.max(15, Math.min(85, ((e.clientX - r.left) / r.width) * 100)); applySizes(); }, () => editor && editor.refresh());
+drag($("treeGrip"), (e) => { const r = $("files").getBoundingClientRect(); state.treeWidth = Math.max(120, Math.min(r.width - 200, e.clientX - r.left)); applySizes(); }, () => editor && editor.refresh());
+
+// ------------------------------------------------------------ files: tree
+const dirCache = new Map();
+let sessionFiles = [];
+let selectedNode = null;
+
+async function listDir(path, fresh = false) {
+  if (!fresh && dirCache.has(path)) return dirCache.get(path);
+  const r = await request("list", { path });
+  dirCache.set(path, r.entries);
+  return r.entries;
+}
+
+function renderTree() {
+  const tree = $("tree");
+  tree.textContent = "";
+  const top = el("div", "group-head");
+  top.style.textTransform = "none"; top.style.letterSpacing = "0"; top.style.fontSize = "12px"; top.style.padding = "2px 4px 4px";
+  const openBtn = el("button", "tool"); openBtn.innerHTML = ICON.folder + "<span>Open folder…</span>"; openBtn.style.visibility = "visible";
+  openBtn.addEventListener("click", openFolder);
+  const addBtn = el("button", "tool"); addBtn.innerHTML = ICON.plus + "<span>Add file</span>"; addBtn.style.visibility = "visible";
+  addBtn.addEventListener("click", () => { addingFile = !addingFile; renderTree(); });
+  top.append(openBtn, addBtn);
+  tree.append(top);
+  if (addingFile) tree.append(addFileForm());
+
+  // Files the agent sessions read or changed.
+  const sg = el("div", "group");
+  const sh = groupHead("session", "Session", sessionFiles.length);
+  sh.title = "Files the agent sessions in the terminals read (R) or changed (M), the newest first";
+  sg.append(sh);
+  if (state.collapsed.session) { tree.append(sg); }
+  else if (!sessionFiles.length) {
+    const n = el("div", "node"); n.style.cursor = "default"; n.style.paddingLeft = "22px";
+    n.append(el("span", "dim", watching ? "Nothing yet" : "No agent session in a terminal"));
+    sg.append(n);
+  }
+  if (!state.collapsed.session) {
+    const shown = showAllSession ? sessionFiles : sessionFiles.slice(0, 12);
+    for (const f of shown) sg.append(fileNode(f.path, 0, { badge: f.kind === "changed" ? ["changed", "M"] : ["read", "R"], title: `${f.path}\n${f.kind === "changed" ? "changed" : "read"} in ${f.terminal}`, remove: () => request("forgetSessionFile", { path: f.path }).catch(() => {}) }));
+    if (sessionFiles.length > 12) {
+      const more = el("div", "more-link", showAllSession ? "Show fewer" : `Show all ${sessionFiles.length}`);
+      more.addEventListener("click", () => { showAllSession = !showAllSession; renderTree(); });
+      sg.append(more);
+    }
+    tree.append(sg);
+  }
+
+  if (state.added.length) {
+    const ag = el("div", "group");
+    ag.append(groupHead("added", "Added", state.added.length));
+    if (!state.collapsed.added) for (const p of state.added) ag.append(fileNode(p, 0, { title: p, remove: () => { state.added = state.added.filter((x) => x !== p); remember(); renderTree(); } }));
+    tree.append(ag);
+  }
+  for (const root of state.roots) {
+    const g = el("div", "group");
+    const h = groupHead("root:" + root, baseName(root));
+    h.title = root;
+    h.append(iconTool("fetch", "Reload", () => { for (const k of [...dirCache.keys()]) if (within(k, root)) dirCache.delete(k); renderTree(); }));
+    h.append(iconTool("close", "Close the folder", () => closeRoot(root)));
+    g.append(h);
+    const box = el("div");
+    g.append(box);
+    tree.append(g);
+    if (!state.collapsed["root:" + root]) fillDir(box, root, 0);
+  }
+  if (!state.roots.length && !state.added.length && !sessionFiles.length) {
+    const e = el("div", "empty");
+    e.append(el("b", "", "No folder open"), document.createTextNode("Open a folder to browse and edit its files. Files your agent works on appear under Session."));
+    tree.append(e);
+  }
+}
+let addingFile = false;
+let showAllSession = false;
+function groupHead(key, title, count) {
+  const h = el("div", "group-head");
+  const closed = !!state.collapsed[key];
+  h.append(el("span", "twist", closed ? "▶" : "▼"), el("span", "name", title));
+  if (count !== undefined) h.append(el("span", "count", String(count)));
+  h.addEventListener("click", () => { if (closed) delete state.collapsed[key]; else state.collapsed[key] = true; remember(); renderTree(); });
+  return h;
+}
+function addFileForm() {
+  const f = el("form", "addfile");
+  const i = el("input"); i.placeholder = "/absolute/path/to/file"; i.spellcheck = false;
+  const b = el("button", "tool primary", "Add"); b.type = "submit";
+  f.append(i, b);
+  f.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const p = i.value.trim();
+    if (!p) return;
+    try {
+      const s = await request("stat", { path: p });
+      if (!s.exists) throw new Error("No such file: " + p);
+      if (s.dir) { addRoot(s.path); } else { addFile(s.path); openFile(s.path); }
+      addingFile = false; renderTree();
+    } catch (err) { status(err.message, true); }
+  });
+  setTimeout(() => i.focus(), 0);
+  return f;
+}
+function addFile(path) {
+  if (!state.added.includes(path)) state.added.push(path);
+  remember(); renderTree();
+}
+async function fillDir(box, dir, depth) {
+  box.textContent = "";
+  let entries;
+  try { entries = await listDir(dir); }
+  catch (e) { const n = el("div", "node"); n.style.paddingLeft = 8 + depth * 12 + 14 + "px"; n.append(el("span", "dim", e.message)); box.append(n); return; }
+  for (const entry of entries) {
+    const path = join(dir, entry.name);
+    if (entry.dir && entry.name === ".git") continue;
+    if (entry.dir) {
+      const n = el("div", "node");
+      n.style.paddingLeft = 8 + depth * 12 + "px";
+      const open = !!state.expanded[path];
+      n.append(el("span", "twist", open ? "▼" : "▶"));
+      n.append(el("span", "label dir" + (entry.name.startsWith(".") ? " dim" : ""), entry.name));
+      n.title = path;
+      const child = el("div");
+      n.addEventListener("click", () => {
+        state.expanded[path] = !state.expanded[path];
+        if (!state.expanded[path]) delete state.expanded[path];
+        n.firstChild.textContent = state.expanded[path] ? "▼" : "▶";
+        if (state.expanded[path]) fillDir(child, path, depth + 1); else child.textContent = "";
+        remember();
+      });
+      n.addEventListener("contextmenu", (e) => { e.preventDefault(); menu(e.clientX, e.clientY, [
+        { label: "Open as a folder", run: () => addRoot(path) },
+        { label: "Show in Git", run: () => openRepoOf(path, true) },
+        { label: "Copy path", run: () => copy(path) },
+      ]); });
+      box.append(n, child);
+      if (open) fillDir(child, path, depth + 1);
+    } else {
+      box.append(fileNode(path, depth, { name: entry.name }));
+    }
+  }
+}
+function fileNode(path, depth, opts = {}) {
+  const n = el("div", "node" + (activeFile && activeFile.path === path ? " sel" : ""));
+  n.dataset.path = path;
+  n.style.paddingLeft = 8 + depth * 12 + "px";
+  n.append(el("span", "twist", ""));
+  const name = opts.name || baseName(path);
+  n.append(el("span", "label" + (name.startsWith(".") ? " dim" : ""), name));
+  if (!opts.name) { const d = el("span", "dim", dirName(path).split(/[\\/]/).slice(-2).join("/")); d.style.fontSize = "11px"; d.style.overflow = "hidden"; d.style.textOverflow = "ellipsis"; n.append(d); }
+  if (opts.badge) n.append(el("span", "badge " + opts.badge[0], opts.badge[1]));
+  if (opts.remove) { const x = el("span", "x", "×"); x.title = "Remove from the list"; x.addEventListener("click", (e) => { e.stopPropagation(); opts.remove(); }); n.append(x); }
+  n.title = opts.title || path;
+  n.addEventListener("click", () => openFile(path));
+  n.addEventListener("contextmenu", (e) => { e.preventDefault(); menu(e.clientX, e.clientY, [
+    { label: "Open", run: () => openFile(path) },
+    ...(state.added.includes(path) ? [] : [{ label: "Add to the list", run: () => addFile(path) }]),
+    { label: "Copy path", run: () => copy(path) },
+    { label: "Show in Git", run: () => openRepoOf(path, true) },
+  ]); });
+  return n;
+}
+function copy(text) { navigator.clipboard.writeText(text).then(() => status("Copied: " + text), () => status("Could not copy", true)); }
+async function openFolder() {
+  if (!api || !api.pickFolder) return;
+  const folder = await api.pickFolder({ startIn: state.roots[state.roots.length - 1] || undefined }).catch((e) => { status(e.message, true); return null; });
+  if (folder) addRoot(folder);
+}
+function addRoot(path) {
+  if (!state.roots.includes(path)) state.roots.push(path);
+  if (state.mode === "git") setMode("both");
+  remember(); renderTree();
+  openRepoOf(path, false);
+}
+function closeRoot(root) {
+  state.roots = state.roots.filter((r) => r !== root);
+  for (const k of Object.keys(state.expanded)) if (within(k, root)) delete state.expanded[k];
+  remember(); renderTree();
+}
+
+// ------------------------------------------------------------ files: editor
+let editor = null;
+const openFiles = [];
+let activeFile = null;
+const MODES = {
+  js: "javascript", mjs: "javascript", cjs: "javascript", jsx: "jsx", ts: "text/typescript", tsx: "text/typescript-jsx", json: "application/json", jsonc: "application/json", json5: "application/json",
+  py: "python", md: "markdown", markdown: "markdown", css: "css", scss: "text/x-scss", less: "text/x-less", html: "htmlmixed", htm: "htmlmixed", xml: "xml", svg: "xml", plist: "xml",
+  yaml: "yaml", yml: "yaml", sh: "shell", bash: "shell", zsh: "shell", rs: "rust", c: "text/x-csrc", h: "text/x-csrc", cpp: "text/x-c++src", cc: "text/x-c++src", hpp: "text/x-c++src",
+  java: "text/x-java", kt: "text/x-kotlin", cs: "text/x-csharp", go: "go", sql: "sql", toml: "toml", diff: "diff", patch: "diff", swift: "text/x-java", lock: "toml",
+};
+function modeOf(path) {
+  const name = baseName(path).toLowerCase();
+  if (name === "dockerfile" || name.endsWith(".dockerfile")) return "dockerfile";
+  if (name === "makefile") return "shell";
+  if (name === "cargo.lock") return "toml";
+  const ext = name.includes(".") ? name.split(".").pop() : "";
+  return MODES[ext] || null;
+}
+const isMarkdown = (path) => /\.(md|markdown|mdx)$/i.test(path);
+const isJson = (path) => /\.(json|jsonc|json5|ipynb|webmanifest)$/i.test(path);
+const isXml = (path) => /\.(xml|svg|plist|xaml|csproj|html?)$/i.test(path);
+
+function ensureEditor() {
+  if (editor) return editor;
+  editor = CodeMirror($("cmwrap"), { lineNumbers: true, matchBrackets: true, indentUnit: 2, tabSize: 4, lineWrapping: false, extraKeys: {
+    "Ctrl-S": () => saveFile(), "Cmd-S": () => saveFile(),
+    "Ctrl-F": "findPersistent", "Cmd-F": "findPersistent",
+    "Ctrl-G": "jumpToLine", "Cmd-L": "jumpToLine",
+  } });
+  editor.on("change", () => {
+    if (!activeFile || activeFile.loading) return;
+    const dirty = !activeFile.doc.isClean(activeFile.clean);
+    if (dirty !== activeFile.dirty) { activeFile.dirty = dirty; renderTabs(); $("save").disabled = !dirty; }
+    if (activeFile.md && activeFile.mdMode !== "edit") schedulePreview();
+  });
+  return editor;
+}
+async function openFile(path, line = null, match = null, found = null) {
+  if (state.mode === "git") setMode("both");
+  let f = openFiles.find((x) => x.path === path);
+  if (!f) {
+    f = { path, doc: null, dirty: false, md: isMarkdown(path), mdMode: isMarkdown(path) ? "preview" : "edit", loading: true };
+    openFiles.push(f);
+    activate(f);
+    try {
+      const r = await working("Opening " + baseName(path), () => request("read", { path }));
+      if (r.binary) f.notice = "A binary file (" + size(r.size) + ")";
+      else if (r.tooLarge) f.notice = "Too large to open here (" + size(r.size) + ")";
+      else { f.doc = CodeMirror.Doc(r.text, modeOf(path)); f.mtime = r.mtime; f.clean = f.doc.changeGeneration(); }
+      status("");
+    } catch (e) { f.notice = e.message; }
+    f.loading = false;
+  }
+  activate(f);
+  if (line && f.doc) {
+    const ln = line - 1;
+    if (found && !match) { const at = f.doc.getLine(ln).indexOf(found); if (at >= 0) match = [at, found.length]; }
+    editor.setCursor({ line: ln, ch: match ? match[0] : 0 });
+    if (match) editor.setSelection({ line: ln, ch: match[0] }, { line: ln, ch: match[0] + match[1] });
+    editor.scrollIntoView({ line: ln, ch: 0 }, 120);
+    const h = editor.addLineClass(ln, "background", "found-line");
+    setTimeout(() => editor.removeLineClass(h, "background", "found-line"), 1600);
+    if (f.md && f.mdMode === "preview") setMdMode("split");
+    editor.focus();
+  }
+  remember();
+}
+function size(n) { return n > 1048576 ? (n / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(n / 1024)) + " KB"; }
+function activate(f) {
+  activeFile = f;
+  renderTabs();
+  for (const n of $("tree").querySelectorAll(".node.sel")) n.classList.remove("sel");
+  for (const n of $("tree").querySelectorAll(".node")) if (n.dataset.path === f.path) n.classList.add("sel");
+  $("filebar").classList.remove("hidden");
+  $("fpath").textContent = "\u200E" + f.path + "\u200E"; $("fpath").title = f.path;
+  const wrap = $("cmwrap");
+  let notice = wrap.querySelector(".notice");
+  if (notice) notice.remove();
+  ensureEditor();
+  if (f.loading || !f.doc) {
+    editor.getWrapperElement().style.display = "none";
+    notice = el("div", "notice", f.loading ? "Opening…" : f.notice || "");
+    wrap.append(notice);
+    $("save").disabled = true; $("format").classList.add("hidden"); $("mdmodes").classList.add("hidden"); $("findInFile").disabled = true;
+    $("view").className = "view md-edit";
+    return;
+  }
+  editor.getWrapperElement().style.display = "";
+  if (editor.getDoc() !== f.doc) editor.swapDoc(f.doc);
+  $("save").disabled = !f.dirty;
+  $("findInFile").disabled = false;
+  $("format").classList.toggle("hidden", !(isJson(f.path) || isXml(f.path)));
+  $("mdmodes").classList.toggle("hidden", !f.md);
+  setMdMode(f.md ? f.mdMode : "edit", false);
+  setTimeout(() => editor.refresh(), 0);
+}
+function renderTabs() {
+  const tabs = $("ftabs");
+  tabs.textContent = "";
+  for (const f of openFiles) {
+    const t = el("div", "tab" + (f === activeFile ? " on" : "") + (f.dirty ? " dirty" : ""));
+    t.title = f.path;
+    t.append(el("span", "name", baseName(f.path)));
+    const c = el("span", "close"); c.append(el("span", "", "×")); c.title = "Close";
+    c.addEventListener("click", (e) => { e.stopPropagation(); closeFile(f); });
+    t.append(c);
+    t.addEventListener("click", () => activate(f));
+    t.addEventListener("auxclick", (e) => { if (e.button === 1) closeFile(f); });
+    tabs.append(t);
+  }
+  if (!openFiles.length) {
+    $("filebar").classList.add("hidden");
+    $("preview").classList.add("hidden");
+    if (editor) editor.getWrapperElement().style.display = "none";
+    const wrap = $("cmwrap");
+    if (!wrap.querySelector(".notice")) wrap.append(el("div", "notice", "Choose a file on the left."));
+    $("view").className = "view md-edit";
+  }
+}
+async function closeFile(f) {
+  if (f.dirty) {
+    const yes = await ask({ title: `Close ${baseName(f.path)}?`, text: "Its changes are not saved.", yes: "Close without saving", danger: true });
+    if (!yes) return;
+  }
+  const i = openFiles.indexOf(f);
+  openFiles.splice(i, 1);
+  if (activeFile === f) { activeFile = null; if (openFiles.length) activate(openFiles[Math.min(i, openFiles.length - 1)]); }
+  renderTabs(); remember();
+}
+async function saveFile(force = false) {
+  const f = activeFile;
+  if (!f || !f.doc || (!f.dirty && !force)) return;
+  try {
+    const r = await working("Saving " + baseName(f.path), () => request("write", { path: f.path, text: f.doc.getValue(), mtime: f.mtime, force }));
+    if (r.changed) {
+      const yes = await ask({ title: "The file changed on the disk", text: `${f.path}\nwas changed since you opened it, maybe by your agent. Save over it?`, yes: "Save over it", danger: true });
+      if (yes) return saveFile(true);
+      status("Not saved"); return;
+    }
+    f.mtime = r.mtime; f.clean = f.doc.changeGeneration(); f.dirty = false;
+    renderTabs(); $("save").disabled = true; status("Saved " + f.path);
+    dirCache.delete(dirName(f.path));
+  } catch (e) { /* in the status */ }
+}
+$("save").addEventListener("click", () => saveFile());
+$("findInFile").addEventListener("click", () => { if (editor) { if (activeFile && activeFile.md && activeFile.mdMode === "preview") setMdMode("split"); editor.focus(); editor.execCommand("findPersistent"); } });
+$("format").addEventListener("click", () => {
+  const f = activeFile;
+  if (!f || !f.doc) return;
+  try {
+    const text = f.doc.getValue();
+    const pretty = isJson(f.path) ? JSON.stringify(JSON.parse(text), null, 2) + "\n" : formatXml(text);
+    if (pretty !== text) f.doc.setValue(pretty);
+    status("Formatted. Save to keep it.");
+  } catch (e) { status("Cannot format: " + e.message, true); }
+});
+function formatXml(text) {
+  const tokens = text.replace(/>\s+</g, "><").trim().split(/(?=<)|(?<=>)/g).filter((t) => t.trim());
+  let depth = 0;
+  const out = [];
+  for (const t of tokens) {
+    if (/^<\//.test(t)) depth = Math.max(0, depth - 1);
+    out.push("  ".repeat(depth) + t.trim());
+    if (/^<[^!?/][^>]*[^/]>$/.test(t) && !/^<(br|hr|img|input|meta|link|area|base|col|embed|source|track|wbr)\b/i.test(t)) depth++;
+  }
+  // Text between a tag and its end stays on one line.
+  return out.join("\n").replace(/(<([\w:.-]+)[^>]*>)\n\s*([^<\n]+)\n\s*(<\/\2>)/g, "$1$3$4") + "\n";
+}
+
+// markdown
+let previewTimer = null;
+function setMdMode(mode, save = true) {
+  if (!activeFile) return;
+  activeFile.mdMode = mode;
+  for (const b of $("mdmodes").children) b.classList.toggle("on", b.dataset.md === mode);
+  $("view").className = "view " + (activeFile.md ? "md-" + mode : "md-edit");
+  $("preview").classList.toggle("hidden", !activeFile.md || mode === "edit");
+  if (activeFile.md && mode !== "edit") renderPreview();
+  if (mode !== "preview") setTimeout(() => editor.refresh(), 0);
+  if (save) remember();
+}
+$("mdmodes").addEventListener("click", (e) => { const m = e.target.dataset && e.target.dataset.md; if (m) setMdMode(m); });
+function schedulePreview() { clearTimeout(previewTimer); previewTimer = setTimeout(renderPreview, 150); }
+function renderPreview() {
+  const f = activeFile;
+  if (!f || !f.doc) return;
+  const html = DOMPurify.sanitize(marked.parse(f.doc.getValue(), { gfm: true }), { USE_PROFILES: { html: true } });
+  const p = $("preview");
+  const top = p.scrollTop;
+  p.innerHTML = html;
+  for (const a of p.querySelectorAll("a[href]")) {
+    a.addEventListener("click", (e) => {
+      e.preventDefault();
+      const href = a.getAttribute("href");
+      if (/^[a-z]+:/i.test(href) || href.startsWith("#")) { if (!href.startsWith("#")) copy(href); return; }
+      openFile(join(dirName(f.path), decodeURIComponent(href.split("#")[0])));
+    });
+  }
+  for (const code of p.querySelectorAll("pre code")) {
+    const lang = (code.className.match(/language-([\w+#-]+)/) || [])[1];
+    const mode = lang && (MODES[lang.toLowerCase()] || ({ javascript: "javascript", typescript: "text/typescript", python: "python", rust: "rust", bash: "shell", shell: "shell", console: "shell", html: "htmlmixed" })[lang.toLowerCase()]);
+    if (mode && CodeMirror.runMode) { const text = code.textContent; code.textContent = ""; code.classList.add("ps-code"); CodeMirror.runMode(text, mode, code); }
+  }
+  p.scrollTop = top;
+}
+
+// ------------------------------------------------------------ sessions
+let watching = false;
+on("session-files", (m) => {
+  const before = sessionFiles.map((f) => f.path + f.kind).join("|");
+  sessionFiles = m.files || [];
+  if (sessionFiles.map((f) => f.path + f.kind).join("|") !== before) renderTree();
+  $("sessionInfo").textContent = sessionFiles.length ? `${sessionFiles.length} session files` : "";
+  // A file the agent changed is read again, when it has no changes here.
+  for (const f of openFiles) {
+    if (f.doc && !f.dirty && sessionFiles.some((s) => s.path === f.path && s.kind === "changed")) reloadIfChanged(f);
+  }
+});
+async function reloadIfChanged(f) {
+  try {
+    const s = await request("stat", { path: f.path });
+    if (!s.exists || !f.mtime || Math.abs(s.mtime - f.mtime) < 0.0005 || f.dirty) return;
+    const r = await request("read", { path: f.path });
+    if (r.text === undefined || f.dirty) return;
+    const cursor = f.doc.getCursor();
+    f.loading = true; f.doc.setValue(r.text); f.loading = false;
+    f.doc.setCursor(cursor);
+    f.mtime = r.mtime; f.clean = f.doc.changeGeneration();
+    if (f === activeFile && f.md) renderPreview();
+  } catch (e) { /* the file is gone or unreadable */ }
+}
+async function pollTerminals() {
+  if (!api || !api.terminals) return;
+  try {
+    const terms = await api.terminals.list();
+    const agents = (terms || []).filter((t) => t.program && /claude|codex/i.test(t.program));
+    watching = agents.length > 0;
+    await request("sessions", { terminals: agents.map((t) => ({ id: t.id, name: t.name || t.id, dir: t.dir, program: t.program })) });
+  } catch (e) { /* no terminals */ }
+}
+
+// ------------------------------------------------------------ git: repositories
+const repos = new Map(); // path -> { refs, log, selected, detail, diff, rows }
+async function openRepoOf(path, show) {
+  try {
+    const r = await request("repo", { path });
+    if (!r.repo) { if (show) status(baseName(path) + " is not in a git repository", true); return; }
+    if (!state.repos.includes(r.repo)) state.repos.push(r.repo);
+    if (show || !state.activeRepo) { state.activeRepo = r.repo; if (show && state.mode === "files") setMode("both"); }
+    remember(); renderGitTabs();
+    if (state.activeRepo === r.repo) loadRepo(r.repo);
+  } catch (e) { status(e.message, true); }
+}
+async function pickRepo() {
+  if (!api || !api.pickFolder) return;
+  const folder = await api.pickFolder({}).catch(() => null);
+  if (folder) openRepoOf(folder, true);
+}
+function renderGitTabs() {
+  const tabs = $("gtabs");
+  tabs.textContent = "";
+  for (const path of state.repos) {
+    const t = el("div", "tab" + (path === state.activeRepo ? " on" : ""));
+    t.title = path;
+    const i = el("span"); i.innerHTML = ICON.repo; i.style.display = "inline-flex";
+    t.append(i, el("span", "name", baseName(path)));
+    const c = el("span", "close"); c.append(el("span", "", "×")); c.title = "Close";
+    c.addEventListener("click", (e) => { e.stopPropagation(); closeRepo(path); });
+    t.append(c);
+    t.addEventListener("click", () => { state.activeRepo = path; remember(); renderGitTabs(); showRepo(); });
+    tabs.append(t);
+  }
+  const add = el("button", "tool addrepo"); add.innerHTML = ICON.plus + (state.repos.length ? "" : "<span>Open repository…</span>");
+  add.title = "Open a repository";
+  add.addEventListener("click", pickRepo);
+  tabs.append(add);
+  showRepo();
+}
+function closeRepo(path) {
+  state.repos = state.repos.filter((p) => p !== path);
+  repos.delete(path);
+  if (state.activeRepo === path) state.activeRepo = state.repos[0] || null;
+  remember(); renderGitTabs();
+}
+async function loadRepo(path, quiet = false) {
+  let repo = repos.get(path);
+  if (!repo) { repo = { path, refs: null, log: null, selected: null, detail: null, diff: null, error: null }; repos.set(path, repo); }
+  const run = async () => {
+    const [refs, log] = await Promise.all([request("refs", { repo: path }), request("log", { repo: path })]);
+    repo.refs = refs; repo.log = log.commits; repo.more = log.more; repo.error = null;
+    layoutGraph(repo);
+  };
+  try {
+    if (quiet) await run(); else await working("Reading " + baseName(path), run);
+    if (!quiet) status("");
+  } catch (e) { repo.error = e.message; }
+  if (state.activeRepo === path) showRepo();
+}
+const activeRepo = () => (state.activeRepo ? repos.get(state.activeRepo) : null);
+
+// ------------------------------------------------------------ git: graph
+const LANE_W = 22, ROW_H = 30, R = 10;
+const COLORS = ["#0a84ff", "#30b0c7", "#bf5af2", "#ff9f0a", "#34c759", "#ff375f", "#5e5ce6", "#ac8e68", "#64d2ff", "#ffd60a"];
+const laneColor = (i) => COLORS[i % COLORS.length];
+function layoutGraph(repo) {
+  const lanes = []; // the commit each lane waits for
+  const rows = [];
+  const index = new Map(repo.log.map((c, i) => [c.hash, i]));
+  let width = 1;
+  for (const c of repo.log) {
+    const top = lanes.slice();
+    let lane = lanes.indexOf(c.hash);
+    if (lane < 0) { lane = lanes.indexOf(null); if (lane < 0) { lane = lanes.length; lanes.push(null); } }
+    // Other lanes that waited for this commit end in it.
+    const into = [];
+    for (let i = 0; i < lanes.length; i++) if (lanes[i] === c.hash && i !== lane) { into.push(i); lanes[i] = null; }
+    const parents = c.parents.filter((p) => index.has(p));
+    const out = [];
+    lanes[lane] = parents.length ? parents[0] : null;
+    if (parents.length) out.push(lane);
+    for (const p of parents.slice(1)) {
+      let k = lanes.indexOf(p);
+      if (k < 0) { k = lanes.indexOf(null); if (k < 0 || k === lane) { k = lanes.findIndex((x, i) => x === null && i !== lane); if (k < 0) { k = lanes.length; lanes.push(null); } } lanes[k] = p; }
+      out.push(k);
+    }
+    while (lanes.length && lanes[lanes.length - 1] === null) lanes.pop();
+    const bottom = lanes.slice();
+    rows.push({ commit: c, lane, top, bottom, into, out, hadTop: top[lane] === c.hash });
+    width = Math.max(width, top.length, bottom.length, lane + 1);
+  }
+  repo.rows = rows;
+  repo.width = width;
+  // Each lane keeps its color from where it starts.
+}
+function initials(name, email) {
+  const words = (name || "").replace(/[^\p{L}\p{N}\s]/gu, " ").trim().split(/\s+/).filter(Boolean);
+  if (words.length >= 2) return (words[0][0] + words[words.length - 1][0]).toUpperCase();
+  if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
+  return (email || "?").slice(0, 2).toUpperCase();
+}
+function authorColor(email) {
+  let h = 0;
+  for (const ch of email || "") h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return `hsl(${h % 360} 55% 46%)`;
+}
+function graphCell(row, width) {
+  const w = Math.max(width, 1) * LANE_W + 6;
+  const svg = document.createElementNS(svgNS, "svg");
+  svg.setAttribute("width", w); svg.setAttribute("height", ROW_H);
+  const x = (i) => 6 + i * LANE_W + LANE_W / 2;
+  const mid = ROW_H / 2;
+  const line = (d, color, dashed) => {
+    const p = document.createElementNS(svgNS, "path");
+    p.setAttribute("d", d); p.setAttribute("stroke", color); p.setAttribute("stroke-width", "2"); p.setAttribute("fill", "none");
+    if (dashed) p.setAttribute("stroke-dasharray", "3 3");
+    svg.append(p);
+  };
+  // Lanes that only pass by.
+  for (let i = 0; i < row.top.length; i++) {
+    const h = row.top[i];
+    if (h === null || h === row.commit.hash) continue;
+    const j = row.bottom.indexOf(h) >= 0 && row.bottom[i] !== h ? row.bottom.indexOf(h) : i;
+    if (j === i) line(`M${x(i)} 0V${ROW_H}`, laneColor(i));
+    else line(`M${x(i)} 0C${x(i)} ${mid} ${x(j)} ${mid} ${x(j)} ${ROW_H}`, laneColor(j));
+  }
+  // Into the commit: its own lane from above, and others that end here.
+  if (row.hadTop) line(`M${x(row.lane)} 0V${mid}`, laneColor(row.lane));
+  for (const i of row.into) line(`M${x(i)} 0C${x(i)} ${mid * 0.9} ${x(row.lane)} ${mid * 0.4} ${x(row.lane)} ${mid}`, laneColor(i));
+  // Out of the commit to its parents.
+  for (const k of row.out) {
+    if (k === row.lane) line(`M${x(k)} ${mid}V${ROW_H}`, laneColor(k));
+    else line(`M${x(row.lane)} ${mid}C${x(row.lane)} ${ROW_H} ${x(k)} ${mid} ${x(k)} ${ROW_H}`, laneColor(k));
+  }
+  const color = laneColor(row.lane);
+  const cx = x(row.lane);
+  if (row.commit.stash) {
+    const r = document.createElementNS(svgNS, "rect");
+    r.setAttribute("x", cx - 7); r.setAttribute("y", mid - 7); r.setAttribute("width", 14); r.setAttribute("height", 14); r.setAttribute("rx", 3);
+    r.setAttribute("fill", "var(--page)"); r.setAttribute("stroke", color); r.setAttribute("stroke-width", "2"); r.setAttribute("stroke-dasharray", "3 2");
+    svg.append(r);
+  } else {
+    const c = document.createElementNS(svgNS, "circle");
+    c.setAttribute("cx", cx); c.setAttribute("cy", mid); c.setAttribute("r", R);
+    c.setAttribute("fill", color);
+    c.setAttribute("stroke", "var(--page)"); c.setAttribute("stroke-width", "1.5");
+    svg.append(c);
+    const t = document.createElementNS(svgNS, "text");
+    t.setAttribute("x", cx); t.setAttribute("y", mid + 3.4); t.setAttribute("text-anchor", "middle");
+    t.setAttribute("font-size", "9"); t.setAttribute("font-weight", "700"); t.setAttribute("fill", "#fff"); t.setAttribute("font-family", "var(--sans)");
+    t.textContent = initials(row.commit.author, row.commit.email);
+    svg.append(t);
+    const title = document.createElementNS(svgNS, "title");
+    title.textContent = `${row.commit.author} <${row.commit.email}>`;
+    svg.append(title);
+  }
+  return svg;
+}
+function when(seconds) {
+  const d = new Date(seconds * 1000);
+  const diff = (Date.now() - d.getTime()) / 1000;
+  if (diff < 60) return "now";
+  if (diff < 3600) return Math.floor(diff / 60) + " min ago";
+  if (diff < 86400) return Math.floor(diff / 3600) + " h ago";
+  if (diff < 86400 * 7) return Math.floor(diff / 86400) + " d ago";
+  return d.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
+}
+const fullDate = (s) => new Date(s * 1000).toLocaleString(undefined, { year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+
+// ------------------------------------------------------------ git: view
+function showRepo() {
+  const body = $("gbody");
+  body.textContent = "";
+  const repo = activeRepo();
+  if (!state.activeRepo) {
+    const e = el("div", "empty");
+    e.append(el("b", "", "No repository"), document.createTextNode("Open a folder in Files: when it is a git repository, it opens here. Or open a repository directly."));
+    const b = el("button", "tool primary", "Open repository…"); b.addEventListener("click", pickRepo);
+    e.append(el("br"), b);
+    body.append(e);
+    return;
+  }
+  if (!repo || (!repo.refs && !repo.error)) { if (!repo) loadRepo(state.activeRepo); body.append(el("div", "empty", "Reading…")); return; }
+  if (repo.error && !repo.refs) { const e = el("div", "empty"); e.append(el("b", "", "Cannot read the repository"), document.createTextNode(repo.error)); body.append(e); return; }
+  body.append(sidebar(repo), sideGrip(), mainView(repo));
+  if (repo.detail) body.append(detailGrip(), detailView(repo));
+}
+function sideGrip() {
+  const g = el("div", "vdivider");
+  if (state.sideCollapsed) { g.style.cursor = "default"; return g; }
+  drag(g, (e) => { const r = $("gbody").getBoundingClientRect(); state.sideWidth = Math.max(140, Math.min(480, e.clientX - r.left)); applySizes(); });
+  return g;
+}
+function detailGrip() {
+  const g = el("div", "vdivider");
+  drag(g, (e) => { const r = $("gbody").getBoundingClientRect(); state.detailWidth = Math.max(220, Math.min(r.width - 300, r.right - e.clientX)); applySizes(); });
+  return g;
+}
+function sidebar(repo) {
+  const side = el("aside", "gside" + (state.sideCollapsed ? " collapsed" : ""));
+  if (state.sideCollapsed) { side.title = "Show the branches"; side.addEventListener("click", () => { state.sideCollapsed = false; remember(); showRepo(); }); }
+  const head = el("div", "sidehead");
+  const collapse = iconTool("left", state.sideCollapsed ? "Show the branches" : "Hide the branches", () => { state.sideCollapsed = !state.sideCollapsed; remember(); showRepo(); }, "collapse");
+  const fetchB = el("button", "tool"); fetchB.innerHTML = ICON.fetch + "<span>Fetch</span>"; fetchB.title = "Fetch all remotes";
+  fetchB.addEventListener("click", () => gitAction("Fetching", "fetch"));
+  const pullB = el("button", "tool"); pullB.innerHTML = ICON.pull + "<span>Pull</span>"; pullB.title = "Pull the current branch";
+  pullB.addEventListener("click", () => gitAction("Pulling", "pull"));
+  const pushB = el("button", "tool"); pushB.innerHTML = ICON.push + "<span>Push</span>"; pushB.title = "Push the current branch";
+  pushB.addEventListener("click", () => gitAction("Pushing", "push"));
+  const current = repo.refs.local.find((b) => b.head);
+  if (current && current.ahead) pushB.querySelector("span").textContent = `Push ${current.ahead}`;
+  if (current && current.behind) pullB.querySelector("span").textContent = `Pull ${current.behind}`;
+  head.append(collapse, el("span", "grow"), fetchB, pullB, pushB);
+  side.append(head);
+
+  const section = (key, title, count, fill) => {
+    const h = el("div", "sect-head");
+    const open = state.sections[key] !== false;
+    h.append(el("span", "twist", open ? "▼" : "▶"), el("span", "", title), el("span", "count", String(count)));
+    h.addEventListener("click", () => { state.sections[key] = !open; remember(); showRepo(); });
+    side.append(h);
+    if (open) fill();
+  };
+  section("local", "Local", repo.refs.local.length, () => {
+    for (const b of repo.refs.local) {
+      const r = el("div", "ref" + (b.head ? " current" : "") + (repo.selected === b.commit ? " sel" : ""));
+      r.append(el("span", "dot" + (b.head ? "" : " off")));
+      r.append(el("span", "label", b.name));
+      const track = [b.ahead ? "↑" + b.ahead : "", b.behind ? "↓" + b.behind : "", b.gone ? "gone" : ""].filter(Boolean).join(" ");
+      if (track) r.append(el("span", "track", track));
+      r.title = `${b.name}${b.upstream ? "\ntracks " + b.upstream : ""}\nDouble-click to check out`;
+      const acts = el("span", "acts");
+      if (!b.head) acts.append(iconTool("check", "Check out", () => checkout(b.name, false)));
+      if (!b.head) acts.append(iconTool("trash", "Delete the branch", () => deleteBranch(b.name, false)));
+      r.append(acts);
+      r.addEventListener("click", () => selectCommit(repo, b.commit, true));
+      r.addEventListener("dblclick", () => { if (!b.head) checkout(b.name, false); });
+      r.addEventListener("contextmenu", (e) => { e.preventDefault(); branchMenu(e, b.name, false, b.head); });
+      side.append(r);
+    }
+  });
+  const byRemote = {};
+  for (const b of repo.refs.remote) { const [remote, ...rest] = b.name.split("/"); (byRemote[remote] = byRemote[remote] || []).push({ ...b, short: rest.join("/") }); }
+  section("remote", "Remote", repo.refs.remote.length, () => {
+    for (const remote of Object.keys(byRemote).sort()) {
+      const g = el("div", "ref remote-name"); g.style.cursor = "default";
+      const ic = el("span"); ic.innerHTML = ICON.cloud; ic.style.display = "inline-flex"; ic.querySelector("svg").setAttribute("width", "13"); ic.querySelector("svg").style.stroke = "var(--muted)"; ic.querySelector("svg").style.fill = "none";
+      g.append(ic, el("span", "label", remote));
+      side.append(g);
+      for (const b of byRemote[remote]) {
+        const r = el("div", "ref sub" + (repo.selected === b.commit ? " sel" : ""));
+        r.append(el("span", "label", b.short));
+        r.title = b.name + "\nDouble-click to check out";
+        const acts = el("span", "acts");
+        acts.append(iconTool("check", "Check out", () => checkout(b.name, true)));
+        acts.append(iconTool("trash", "Delete the branch on " + remote, () => deleteBranch(b.name, true)));
+        r.append(acts);
+        r.addEventListener("click", () => selectCommit(repo, b.commit, true));
+        r.addEventListener("dblclick", () => checkout(b.name, true));
+        r.addEventListener("contextmenu", (e) => { e.preventDefault(); branchMenu(e, b.name, true, false); });
+        side.append(r);
+      }
+    }
+  });
+  section("worktrees", "Worktrees", repo.refs.worktrees.length, () => {
+    for (const w of repo.refs.worktrees) {
+      const r = el("div", "ref" + (w.path === repo.path ? " current" : ""));
+      r.append(el("span", "dot" + (w.path === repo.path ? "" : " off")));
+      r.append(el("span", "label", baseName(w.path)));
+      r.append(el("span", "track", w.branch || (w.detached ? (w.commit || "").slice(0, 7) : w.bare ? "bare" : "")));
+      r.title = w.path + "\nClick to open it";
+      r.addEventListener("click", () => { if (w.path !== repo.path && !w.bare) openRepoOf(w.path, true); else if (w.commit) selectCommit(repo, w.commit, true); });
+      side.append(r);
+    }
+  });
+  section("stashes", "Stashes", repo.refs.stashes.length, () => {
+    if (!repo.refs.stashes.length) { const r = el("div", "ref"); r.style.cursor = "default"; r.append(el("span", "label muted", "None")); side.append(r); }
+    for (const s of repo.refs.stashes) {
+      const r = el("div", "ref" + (repo.selected === s.commit ? " sel" : ""));
+      r.append(el("span", "label", s.subject.replace(/^(WIP on|On) [^:]+: /, "") || s.name));
+      r.append(el("span", "track", s.name.replace("stash@", "")));
+      r.title = `${s.name}: ${s.subject}`;
+      r.addEventListener("click", () => selectCommit(repo, s.commit, true));
+      side.append(r);
+    }
+  });
+  section("tags", "Tags", repo.refs.tags.length, () => {
+    for (const t of repo.refs.tags) {
+      const r = el("div", "ref" + (repo.selected === t.commit ? " sel" : ""));
+      r.append(el("span", "label", t.name));
+      r.addEventListener("click", () => selectCommit(repo, t.commit, true));
+      side.append(r);
+    }
+  });
+  return side;
+}
+function branchMenu(e, name, remote, head) {
+  const items = [];
+  if (!head) items.push({ label: "Check out " + name, run: () => checkout(name, remote) });
+  items.push({ label: "Copy the name", run: () => copy(name) });
+  if (!head) { items.push("-"); items.push({ label: remote ? `Delete ${name} on the remote` : "Delete " + name, danger: true, run: () => deleteBranch(name, remote) }); }
+  menu(e.clientX, e.clientY, items);
+}
+async function gitAction(text, op, args = {}) {
+  const repo = activeRepo();
+  if (!repo) return;
+  try {
+    const r = await working(`${text} ${baseName(repo.path)}…`, () => request(op, { repo: repo.path, ...args }));
+    status(r && r.said ? r.said.split("\n").filter(Boolean).pop() : "Done");
+  } catch (e) { /* shown */ }
+  await loadRepo(repo.path, true);
+}
+async function checkout(name, remote) {
+  const repo = activeRepo();
+  if (repo && repo.refs.changes) {
+    const yes = await ask({ title: "Check out " + name + "?", text: `The working tree has ${repo.refs.changes} changed files. Git keeps them when it can and stops when they conflict.`, yes: "Check out" });
+    if (!yes) return;
+  }
+  gitAction("Checking out " + name + " in", "checkout", { branch: name, remote });
+}
+async function deleteBranch(name, remote) {
+  const repo = activeRepo();
+  if (!repo) return;
+  const yes = await ask({ title: `Delete ${name}?`, text: remote ? `The branch is deleted on the remote ${name.split("/")[0]} for everyone.` : "The branch is deleted in this repository. Its commits stay reachable only through other branches.", yes: "Delete", danger: true });
+  if (!yes) return;
+  try {
+    const r = await working(`Deleting ${name}…`, () => request("deleteBranch", { repo: repo.path, branch: name, remote }));
+    if (r.unmerged) {
+      const force = await ask({ title: `${name} is not merged`, text: "Its commits are in no other branch and would be lost. Delete it anyway?", yes: "Delete anyway", danger: true });
+      if (force) await working(`Deleting ${name}…`, () => request("deleteBranch", { repo: repo.path, branch: name, remote: false, force: true }));
+      else status("Not deleted");
+    } else status(r.said || "Deleted " + name);
+  } catch (e) { /* shown */ }
+  loadRepo(repo.path, true);
+}
+
+function mainView(repo) {
+  const main = el("div", "gmain");
+  const head = el("div", "ghead");
+  const g1 = el("div", "colgrip"), g2 = el("div", "colgrip");
+  head.append(el("div", "", "Branch"), g1, el("div", "", "Graph"), g2, el("div", "", "Description"));
+  drag(g1, (e) => { const r = head.getBoundingClientRect(); state.cols.branch = Math.max(60, Math.min(500, e.clientX - r.left)); applySizes(); });
+  drag(g2, (e) => { const r = head.getBoundingClientRect(); state.cols.graph = Math.max(40, Math.min(800, e.clientX - r.left - state.cols.branch - 5)); applySizes(); });
+  main.append(head);
+  const list = el("div", "glist");
+  main.append(list);
+  // The labels of each commit.
+  const labels = new Map();
+  const put = (hash, label) => { if (!labels.has(hash)) labels.set(hash, []); labels.get(hash).push(label); };
+  for (const b of repo.refs.local) put(b.commit, { kind: "local", name: b.name, head: b.head });
+  for (const b of repo.refs.remote) {
+    const local = repo.refs.local.find((l) => l.commit === b.commit && b.name.endsWith("/" + l.name));
+    if (local) { local.remoteHere = true; labels.get(b.commit).find((x) => x.name === local.name).remote = true; continue; }
+    put(b.commit, { kind: "remote", name: b.name });
+  }
+  for (const t of repo.refs.tags) put(t.commit, { kind: "tag", name: t.name });
+  for (const s of repo.refs.stashes) put(s.commit, { kind: "stash", name: s.name });
+  const frag = document.createDocumentFragment();
+  for (const row of repo.rows) {
+    const c = row.commit;
+    const r = el("div", "grow-row" + (c.hash === repo.refs.head ? " head-row" : "") + (repo.selected === c.hash ? " sel" : ""));
+    r.dataset.hash = c.hash;
+    const b = el("div", "cell-branch");
+    const ls = labels.get(c.hash) || [];
+    const color = laneColor(row.lane);
+    ls.sort((a, z) => (z.head ? 1 : 0) - (a.head ? 1 : 0));
+    for (const l of ls.slice(0, 2)) b.append(pill(l, color));
+    if (ls.length > 2) { const m = el("span", "pill more", "+" + (ls.length - 2)); m.title = ls.slice(2).map((l) => l.name).join("\n"); b.append(m); }
+    r.append(b, el("div"));
+    const g = el("div", "cell-graph"); g.append(graphCell(row, repo.width));
+    r.append(g, el("div"));
+    const t = el("div", "cell-text");
+    t.append(el("span", "subject", c.subject || "(no message)"));
+    const meta = el("span", "meta", `${c.author} · ${when(c.time)}`); meta.title = fullDate(c.time);
+    t.append(meta, el("span", "sha", c.hash.slice(0, 7)));
+    r.append(t);
+    r.addEventListener("click", () => selectCommit(repo, c.hash));
+    frag.append(r);
+  }
+  list.append(frag);
+  if (!repo.rows.length) list.append(el("div", "empty", "No commits yet."));
+  if (repo.more) list.append(el("div", "notice", `Showing the newest ${repo.rows.length} commits.`));
+  if (repo.diff) main.append(diffView(repo));
+  // Back to where the list was.
+  if (repo.scroll) requestAnimationFrame(() => (list.scrollTop = repo.scroll));
+  list.addEventListener("scroll", () => (repo.scroll = list.scrollTop));
+  return main;
+}
+function pill(l, color) {
+  const p = el("span", "pill " + l.kind);
+  const icon = l.kind === "tag" ? ICON.tag : l.kind === "stash" ? ICON.stash : l.kind === "remote" ? ICON.cloud : l.remote ? ICON.cloud : "";
+  if (l.kind === "local" || l.kind === "remote") {
+    p.style.background = `color-mix(in srgb, ${color} 16%, transparent)`;
+    p.style.color = color;
+    p.style.borderColor = l.kind === "remote" ? `color-mix(in srgb, ${color} 50%, transparent)` : "transparent";
+  }
+  if (l.kind === "stash") { p.style.color = "var(--muted)"; p.style.borderColor = "var(--line-strong)"; p.style.borderStyle = "dashed"; }
+  if (l.head) { const d = el("span"); d.innerHTML = ICON.check; d.style.display = "inline-flex"; p.append(d); }
+  p.append(el("span", "", l.kind === "stash" ? l.name.replace("stash@", "stash ") : l.name));
+  if (icon && l.kind !== "local") { const i = el("span"); i.innerHTML = icon; i.style.display = "inline-flex"; p.append(i); }
+  else if (l.remote) { const i = el("span"); i.innerHTML = ICON.cloud; i.style.display = "inline-flex"; i.title = "Also on the remote"; p.append(i); }
+  p.title = l.name + (l.head ? " (checked out)" : "") + (l.kind === "local" || l.kind === "remote" ? "\nDouble-click to check out" : "");
+  if (l.kind === "local" || l.kind === "remote") p.addEventListener("dblclick", (e) => { e.stopPropagation(); if (!l.head) checkout(l.name, l.kind === "remote"); });
+  p.addEventListener("contextmenu", (e) => { if (l.kind === "local" || l.kind === "remote") { e.preventDefault(); e.stopPropagation(); branchMenu(e, l.name, l.kind === "remote", l.head); } });
+  return p;
+}
+async function selectCommit(repo, hash, reveal = false) {
+  repo.selected = hash;
+  repo.diff = null;
+  for (const r of document.querySelectorAll(".grow-row.sel")) r.classList.remove("sel");
+  const row = document.querySelector(`.grow-row[data-hash="${hash}"]`);
+  if (row) { row.classList.add("sel"); if (reveal) row.scrollIntoView({ block: "center" }); }
+  const commit = repo.log.find((c) => c.hash === hash);
+  try {
+    repo.detail = await request("commit", { repo: repo.path, commit: hash, stash: !!(commit && commit.stash) });
+    repo.detail.stash = !!(commit && commit.stash);
+  } catch (e) { status(e.message, true); return; }
+  if (repo.selected === hash) showRepo();
+}
+function detailView(repo) {
+  const d = repo.detail;
+  const box = el("aside", "gdetail");
+  const head = el("div", "dhead");
+  head.append(el("span", "title", d.stash ? "Stash" : "Commit"), iconTool("close", "Close", () => { repo.detail = null; repo.diff = null; repo.selected = null; showRepo(); }));
+  box.append(head);
+  const lines = d.message.split("\n");
+  const s1 = el("div", "dsection");
+  s1.append(el("div", "subject", lines[0]));
+  const rest = lines.slice(1).join("\n").trim();
+  if (rest) s1.append(el("div", "body", rest));
+  box.append(s1);
+  const s2 = el("div", "dsection");
+  const who = el("div", "who");
+  const av = el("div", "avatar", initials(d.author, d.email)); av.style.background = authorColor(d.email);
+  const wb = el("div"); wb.append(el("div", "", d.author)); const em = el("div", "muted", d.email); em.style.fontSize = "12px"; wb.append(em);
+  who.append(av, wb);
+  s2.append(who);
+  const kv = el("div", "kv");
+  const add = (k, v) => { kv.append(el("span", "k", k)); kv.append(v instanceof Node ? v : el("span", "v", v)); };
+  const sha = el("span", "v copy", d.hash); sha.title = "Copy"; sha.addEventListener("click", () => copy(d.hash));
+  add("Commit", sha);
+  add("Date", fullDate(d.time));
+  if (d.committer && (d.committer !== d.author || Math.abs(d.committed - d.time) > 60)) add("Committed", `${d.committer}, ${fullDate(d.committed)}`);
+  if (d.parents.length) {
+    const ps = el("span", "v");
+    d.parents.forEach((p, i) => { const a = el("span", "copy", p.slice(0, 7)); a.title = "Show the parent"; a.addEventListener("click", () => selectCommit(repo, p, true)); if (i) ps.append(document.createTextNode(" ")); ps.append(a); });
+    add(d.parents.length > 1 ? "Parents" : "Parent", ps);
+  }
+  if (d.branches.length) add("In", d.branches.slice(0, 8).join(", ") + (d.branches.length > 8 ? ` +${d.branches.length - 8}` : ""));
+  s2.append(kv);
+  box.append(s2);
+  const ch = el("div", "changes-head");
+  const total = d.files.reduce((a, f) => [a[0] + (f.added || 0), a[1] + (f.removed || 0)], [0, 0]);
+  ch.append(el("span", "grow", `${d.files.length} changed file${d.files.length === 1 ? "" : "s"}`));
+  const n = el("span", "mono"); n.style.textTransform = "none"; n.innerHTML = `<span style="color:var(--add)">+${total[0]}</span> <span style="color:var(--del)">−${total[1]}</span>`;
+  ch.append(n);
+  box.append(ch);
+  for (const f of d.files) {
+    const r = el("div", "change" + (repo.diff && repo.diff.path === f.path ? " sel" : ""));
+    r.append(el("span", "st " + f.status, f.status));
+    const name = el("span", "file");
+    const dir = f.path.includes("/") ? f.path.slice(0, f.path.lastIndexOf("/") + 1) : "";
+    name.append(document.createTextNode("‎"), el("b", "", baseName(f.path)));
+    if (dir) { const s = el("span", "muted", "  " + dir.replace(/\/$/, "")); s.style.fontSize = "11.5px"; name.append(s); }
+    name.title = f.old ? `${f.old} → ${f.path}` : f.path;
+    r.append(name);
+    const nn = el("span", "n");
+    if (f.added !== null) nn.innerHTML = `<span class="a">+${f.added}</span> <span class="d">−${f.removed}</span>`;
+    else nn.textContent = "bin";
+    r.append(nn);
+    r.addEventListener("click", () => showDiff(repo, f));
+    box.append(r);
+  }
+  return box;
+}
+async function showDiff(repo, file) {
+  try {
+    const r = await working("Reading the diff", () => request("diff", { repo: repo.path, commit: repo.detail.hash, path: file.path, old: file.old }));
+    status("");
+    repo.diff = { path: file.path, old: file.old, status: file.status, text: r.diff, cut: r.cut };
+    showRepo();
+  } catch (e) { /* shown */ }
+}
+function diffView(repo) {
+  const v = el("div", "diffview");
+  const head = el("div", "head");
+  const st = el("span", "st " + repo.diff.status, repo.diff.status); st.style.width = "16px"; st.style.height = "16px"; st.style.borderRadius = "4px"; st.style.display = "inline-flex"; st.style.alignItems = "center"; st.style.justifyContent = "center"; st.style.fontSize = "10px"; st.style.fontWeight = "700";
+  head.append(st, el("span", "title mono", repo.diff.old ? `${repo.diff.old} → ${repo.diff.path}` : repo.diff.path), el("span", "grow"));
+  const openB = el("button", "tool", "Open file"); openB.title = "Open the file in Files";
+  openB.addEventListener("click", () => openFile(join(repo.path, repo.diff.path)));
+  head.append(openB, iconTool("close", "Close the diff (Esc)", () => closeDiff(repo)));
+  v.append(head);
+  const body = el("div", "diffbody");
+  const table = el("table");
+  let oldN = 0, newN = 0;
+  const lines = repo.diff.text.split("\n");
+  if (lines[lines.length - 1] === "") lines.pop();
+  let started = false;
+  for (const line of lines) {
+    const tr = el("tr");
+    let a = "", b = "", cls = "", sign = "", text = line;
+    if (line.startsWith("@@")) {
+      started = true;
+      const m = line.match(/^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@/);
+      if (m) { oldN = +m[1]; newN = +m[2]; }
+      cls = "hunk";
+    } else if (!started) { if (/^(diff --git|index |--- |\+\+\+ )/.test(line)) continue; cls = "meta"; }
+    else if (line.startsWith("+")) { cls = "add"; b = newN++; sign = "+"; text = line.slice(1); }
+    else if (line.startsWith("-")) { cls = "del"; a = oldN++; sign = "−"; text = line.slice(1); }
+    else if (line.startsWith("\\")) { cls = "meta"; }
+    else { a = oldN++; b = newN++; text = line.slice(1); sign = " "; }
+    if (/^diff --git/.test(line)) { started = false; continue; }
+    tr.className = cls;
+    tr.append(el("td", "ln", String(a)), el("td", "ln", String(b)));
+    const code = el("td", "code");
+    if (cls === "hunk" || cls === "meta") code.textContent = line;
+    else { code.append(el("span", "sign", sign), document.createTextNode(text)); }
+    tr.append(code);
+    table.append(tr);
+  }
+  if (!table.children.length) { const tr = el("tr", "meta"); const td = el("td", "code", "No changes in the text (a binary file or only its mode changed)."); tr.append(td); table.append(tr); }
+  body.append(table);
+  if (repo.diff.cut) body.append(el("div", "notice", "The diff is too long; this is its beginning."));
+  v.append(body);
+  return v;
+}
+function closeDiff(repo) { repo.diff = null; showRepo(); }
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") {
+    if (!$("results").classList.contains("hidden")) { hideResults(); return; }
+    const repo = activeRepo();
+    if (repo && repo.diff && !document.querySelector(".modal-back")) closeDiff(repo);
+  }
+});
+
+// ------------------------------------------------------------ global search
+let searchSeq = 0;
+function hideResults() { $("results").classList.add("hidden"); }
+$("global").addEventListener("keydown", (e) => {
+  if (e.key === "Enter") { e.preventDefault(); globalSearch($("global").value.trim()); }
+  if (e.key === "Escape") { hideResults(); $("global").blur(); }
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+    const hits = [...$("results").querySelectorAll(".hit")];
+    if (!hits.length) return;
+    e.preventDefault();
+    let i = hits.findIndex((h) => h.classList.contains("sel"));
+    if (i >= 0) hits[i].classList.remove("sel");
+    i = e.key === "ArrowDown" ? Math.min(hits.length - 1, i + 1) : Math.max(0, i - 1);
+    hits[i].classList.add("sel"); hits[i].scrollIntoView({ block: "nearest" });
+  }
+});
+$("global").addEventListener("keydown", (e) => { if (e.key === "Enter") { const s = $("results").querySelector(".hit.sel"); if (s) { e.stopImmediatePropagation(); s.click(); } } }, true);
+$("global").addEventListener("search", () => { if (!$("global").value) hideResults(); });
+document.addEventListener("mousedown", (e) => { if (!$("results").contains(e.target) && e.target !== $("global")) hideResults(); });
+document.addEventListener("keydown", (e) => { if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === "f") { e.preventDefault(); $("global").focus(); $("global").select(); } });
+function highlight(text, column, length, cut) {
+  const s = el("span", "what");
+  const start = Math.max(0, column - 40);
+  s.append(document.createTextNode((start || cut ? "…" : "") + text.slice(start, column).trimStart()));
+  s.append(el("mark", "", text.slice(column, column + length)));
+  s.append(document.createTextNode(text.slice(column + length)));
+  return s;
+}
+async function globalSearch(query) {
+  const box = $("results");
+  if (!query) { hideResults(); return; }
+  const seq = ++searchSeq;
+  box.classList.remove("hidden");
+  box.textContent = "";
+  box.append(el("div", "note", "Searching…"));
+  // Commits of the open repository.
+  const repo = activeRepo();
+  const q = query.toLowerCase();
+  const commits = repo && repo.log ? repo.log.filter((c) => c.subject.toLowerCase().includes(q) || c.hash.startsWith(q) || c.author.toLowerCase().includes(q)).slice(0, 30) : [];
+  let found = { matches: [], names: [], searched: 0, more: false };
+  const files = [...new Set([...state.added, ...sessionFiles.map((f) => f.path), ...openFiles.map((f) => f.path)])];
+  if (state.roots.length || files.length) {
+    try { found = await request("search", { query, roots: state.roots, files }); }
+    catch (e) { if (seq === searchSeq) { box.textContent = ""; box.append(el("div", "note", e.message)); } return; }
+  }
+  if (seq !== searchSeq) return;
+  box.textContent = "";
+  if (found.names.length) {
+    box.append(el("h4", "", "Files"));
+    for (const p of found.names.slice(0, 30)) {
+      const h = el("div", "hit");
+      const root = state.roots.find((r) => within(p, r));
+      h.append(el("span", "what", baseName(p)), el("span", "where", root ? relative(dirName(p), dirName(root)) : dirName(p)));
+      h.addEventListener("click", () => { hideResults(); openFile(p); });
+      box.append(h);
+    }
+  }
+  if (found.matches.length) {
+    box.append(el("h4", "", `In files${found.more ? " (first " + found.matches.length + ")" : ""}`));
+    for (const m of found.matches) {
+      const h = el("div", "hit");
+      const root = state.roots.find((r) => within(m.path, r));
+      h.append(el("span", "where", `${root ? relative(m.path, root) : baseName(m.path)}:${m.line}`), highlight(m.text, m.column, m.length, m.cut));
+      h.title = m.path;
+      h.addEventListener("click", () => { hideResults(); openFile(m.path, m.line, null, m.text.slice(m.column, m.column + m.length)); });
+      box.append(h);
+    }
+  }
+  if (commits.length) {
+    box.append(el("h4", "", "Commits in " + baseName(repo.path)));
+    for (const c of commits) {
+      const h = el("div", "hit");
+      h.append(el("span", "where", c.hash.slice(0, 7)), el("span", "what", c.subject), el("span", "where", c.author));
+      h.addEventListener("click", () => { hideResults(); if (state.mode === "files") setMode("both"); selectCommit(repo, c.hash, true); });
+      box.append(h);
+    }
+  }
+  if (!found.names.length && !found.matches.length && !commits.length) {
+    box.append(el("div", "note", state.roots.length || files.length ? `Nothing found for “${query}”.` : "Open a folder in Files to search its files."));
+  }
+  const first = box.querySelector(".hit"); if (first) first.classList.add("sel");
+}
+
+// ------------------------------------------------------------ start
+async function start() {
+  let saved = null;
+  if (api && api.memory) { try { saved = JSON.parse((await api.memory.load()) || "null"); } catch (e) { saved = null; } }
+  if (saved && typeof saved === "object") {
+    for (const k of Object.keys(state)) if (saved[k] !== undefined && k !== "open" && k !== "active") state[k] = saved[k];
+    state.cols = { ...{ branch: 180, graph: 160 }, ...(saved.cols || {}) };
+  }
+  applySizes();
+  setMode(state.mode || "git");
+  renderTree();
+  renderTabs();
+  renderGitTabs();
+  if (state.activeRepo) loadRepo(state.activeRepo);
+  for (const p of (saved && saved.open) || []) await openFile(p).catch(() => {});
+  if (saved && saved.active) { const f = openFiles.find((x) => x.path === saved.active); if (f) activate(f); }
+  if (saved && saved.mode) setMode(saved.mode);
+  if (!api || !api.backend) status("This window needs its backend (Panesmith with Python 3).", true);
+  pollTerminals();
+  setInterval(pollTerminals, 3000);
+  // The repository changes outside: read it again when the window is looked at.
+  let last = Date.now();
+  const refresh = () => { if (Date.now() - last < 2000) return; last = Date.now(); const r = activeRepo(); if (r && r.refs && !busy) loadRepo(r.path, true); };
+  window.addEventListener("focus", refresh);
+  setInterval(() => { if (document.visibilityState === "visible") refresh(); }, 15000);
+}
+start();
+})();
+</script>
+</body>
+</html>
