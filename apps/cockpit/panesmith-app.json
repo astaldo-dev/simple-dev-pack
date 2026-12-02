@@ -1,6 +1,6 @@
 {
-  "name": "workspace",
-  "title": "Files & Git",
+  "name": "cockpit",
+  "title": "Cockpit",
   "html": "index.html",
   "size": "large",
   "memory": true,

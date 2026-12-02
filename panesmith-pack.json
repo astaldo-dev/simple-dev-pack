@@ -1,0 +1,23 @@
+{
+  "name": "simple-dev",
+  "title": "Simple dev",
+  "description": "A terminal for your agent beside a cockpit: the Claude Code sessions of the layout with their subagents and workflows, Files and Git.",
+  "protocol": 1,
+  "apps": [
+    "apps/cockpit"
+  ],
+  "layouts": [
+    "layouts/cockpit.json"
+  ],
+  "start": "layouts/cockpit.json",
+  "requires": {
+    "platforms": [
+      "linux",
+      "macos"
+    ],
+    "programs": [
+      "git",
+      "python3"
+    ]
+  }
+}

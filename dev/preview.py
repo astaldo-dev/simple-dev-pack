@@ -1,12 +1,16 @@
 #!/usr/bin/env python3
-"""Shows an app of this harness in a browser, without Panesmith, while you
-work on it: python3 dev/preview.py [app] [--folder DIR] [--port N]
+"""Shows an app of this pack in a browser, without Panesmith, while you
+work on it: python3 dev/preview.py [app] [--folder DIR] [--terminals JSON] [--port N]
 
 It serves the app's document at http://127.0.0.1:8765 with a stand-in for
-`window.panesmith`: its backend runs here and talks to the page, the memory
-lives while the preview runs, the folder dialog answers --folder and the
-terminals are the ones in --terminals (a JSON list). Only for development;
-in Panesmith the real interface takes its place.
+`window.panesmith`: its backend runs here, in a temporary folder as its
+window's folder, and talks to the page; the memory lives while the preview
+runs, the folder dialog answers --folder and the terminals are the ones in
+--terminals (a JSON list, each in the window's layout), for the page and for
+the backend's `terminals` request. E.g. the terminal of a Claude Code
+session: --terminals '[{"id": "t1", "name": "lead", "shell": <the pid of the
+shell claude runs in>}]'. Only for development; in Panesmith the real
+interface takes its place.
 """
 
 import argparse
@@ -15,6 +19,7 @@ import os
 import queue
 import subprocess
 import sys
+import tempfile
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -45,7 +50,7 @@ SHIM = """<script>
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("app", nargs="?", default="workspace")
+    parser.add_argument("app", nargs="?", default="cockpit")
     parser.add_argument("--folder", default=os.getcwd())
     parser.add_argument("--terminals", default="[]")
     parser.add_argument("--memory", default=None, help="the saved memory to start with")
@@ -54,19 +59,38 @@ def main():
     app_dir = os.path.join(ROOT, "apps", args.app)
     with open(os.path.join(app_dir, "panesmith-app.json")) as f:
         manifest = json.load(f)
+    terminals = [{"here": True, "idle": False, **item} for item in json.loads(args.terminals)]
     outbox = queue.Queue()
     memory = {"text": args.memory}
     backend = None
+    lock = threading.Lock()
     if manifest.get("backend"):
-        backend = subprocess.Popen([sys.executable, os.path.join(app_dir, manifest["backend"])], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, bufsize=1)
+        folder = tempfile.mkdtemp(prefix="pack-preview-")
+        backend = subprocess.Popen([sys.executable, os.path.join(app_dir, manifest["backend"])], cwd=folder,
+                                   stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, bufsize=1)
 
         def pump():
             for line in backend.stdout:
+                try:
+                    message = json.loads(line)
+                except ValueError:
+                    message = None
+                if isinstance(message, dict) and set(message) == {"panesmith"}:
+                    # A request of the backend to Panesmith: only `terminals` is answered here.
+                    request = message["panesmith"]
+                    answer = {"id": request.get("id"), "ok": request.get("op") == "terminals"}
+                    if answer["ok"]:
+                        answer["terminals"] = terminals
+                    else:
+                        answer["error"] = "the preview answers only terminals"
+                    with lock:
+                        backend.stdin.write(json.dumps({"panesmith": answer}) + "\n")
+                        backend.stdin.flush()
+                    continue
                 outbox.put(("message", line.strip()))
             outbox.put(("exit", json.dumps({"code": backend.wait(), "error": None})))
 
         threading.Thread(target=pump, daemon=True).start()
-    lock = threading.Lock()
 
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, *a):
@@ -121,7 +145,7 @@ def main():
             elif self.path == "/folder":
                 self.reply(os.path.abspath(args.folder))
             elif self.path == "/terminals":
-                self.reply(json.loads(args.terminals))
+                self.reply(terminals)
             else:
                 self.send_error(404)
 

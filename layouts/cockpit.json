@@ -1,0 +1,9 @@
+{
+  "name": "Cockpit",
+  "tiles": {
+    "row": [
+      { "share": 0.4, "terminal": {} },
+      { "share": 0.6, "window": { "app": "cockpit" } }
+    ]
+  }
+}
