@@ -3,7 +3,6 @@
   "title": "Cockpit",
   "html": "index.html",
   "size": "large",
-  "memory": true,
   "backend": "backend.py",
   "terminals": {}
 }

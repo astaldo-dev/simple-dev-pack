@@ -568,7 +568,7 @@ main { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 1
     <span class="key"><svg width="14" height="14" viewBox="0 0 14 14"><circle cx="7" cy="7" r="4" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>subagent · its running subagents to its right</span>
     <span class="key"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M8 1.5 14.5 8 8 14.5 1.5 8Z" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>workflow + its agents</span>
     <span class="key"><svg width="14" height="14" viewBox="0 0 14 14"><circle cx="7" cy="7" r="4" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>+N finished = subagents and workflows that ended</span>
-    <span class="key">▾ / ▸ strip = fold a session · an ended session is folded · ⚑ = waits for your permission</span>
+    <span class="key">an ended session is only its node · ⚑ = waits for your permission</span>
     <span class="key">agent color = state · size = output tokens</span>
     <span class="key">wheel = zoom · drag = pan · double-click = fit</span>
       </div>
@@ -645,10 +645,9 @@ main { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 1
 
 <script id="model">
 // The model of the agents graph: pure functions of the backend's `state` (the sessions of the layout's terminals).
-// A session is a block: a strip (▾/▸, its name, state, ⚑, counts, folder) and under it, unless folded, a row with the
-// session node, its running subagents (each with its running children), its running workflows (a diamond with its
-// agents in a grid) and `+N finished` for the subagents and workflows that ended. An ended session is folded unless
-// the user unfolded it; a live one is unfolded unless the user folded it.
+// A session is a row: its node (its name and state above it) and to its right its running subagents (each with its
+// running children), its running workflows (a diamond with its agents in a grid) and `+N finished` for the subagents
+// and workflows that ended. An ended session is only its node.
 
 function formatTokens(n) {
   if (typeof n !== 'number' || Number.isNaN(n)) return '–'
@@ -689,13 +688,6 @@ function sessionName(session) {
   return session.terminal_name || session.name || baseName(session.cwd) || String(session.id).slice(0, 8)
 }
 
-// A session is folded when the user folded it (`folded`), or when it ended and the user did not unfold it
-// (`unfolded`).
-function isFolded(session, folded, unfolded) {
-  if (folded.has(session.id)) return true
-  return session.state === 'ended' && !unfolded.has(session.id)
-}
-
 const BASE_RADIUS = { session: 15, subagent: 6, workflow: 9, arc: 4, detail: 4, group: 6 }
 
 function nodeRadius(node, maxOutput) {
@@ -706,7 +698,7 @@ function nodeRadius(node, maxOutput) {
 
 // The graph of the sessions: `blocks` (one per session) with their nodes and edges, `live` when anything runs, and
 // totals for the summary.
-function sessionGraph(sessions, folded = new Set(), unfolded = new Set()) {
+function sessionGraph(sessions) {
   const blocks = []
   let live = false
   let output = 0
@@ -733,10 +725,10 @@ function sessionGraph(sessions, folded = new Set(), unfolded = new Set()) {
       terminal: session.terminal ?? null,
       title: sessionName(session),
       state: session.state,
-      stateLabel: session.state === 'waiting' && session.waiting ? `waiting: ${session.waiting}` : SESSION_LABELS[session.state] ?? session.state,
+      stateLabel: session.state === 'waiting' && session.waiting ? `⚑ waiting: ${session.waiting}` : SESSION_LABELS[session.state] ?? session.state,
       flag: session.state === 'waiting',
       cwd: session.cwd ?? null,
-      folded: isFolded(session, folded, unfolded),
+      folded: session.state === 'ended',
       running: runningTop.length,
       finished,
       nodes: [],
@@ -744,7 +736,6 @@ function sessionGraph(sessions, folded = new Set(), unfolded = new Set()) {
       clusters: [],
     }
     blocks.push(block)
-    if (block.folded) continue
     const sid = `s:${session.id}`
     block.nodes.push({
       id: sid, kind: 'session', shape: 'session', label: block.title, stateLabel: block.stateLabel,
@@ -752,6 +743,7 @@ function sessionGraph(sessions, folded = new Set(), unfolded = new Set()) {
       terminal: block.terminal, cwd: block.cwd, lastActivity: session.last_activity ?? null, block: block.id,
       seed: seedOf(sid),
     })
+    if (block.folded) continue
     const agentNode = (a, shape) => ({
       id: `a:${session.id}:${a.id}`, kind: a.kind, shape, label: a.label || a.id, type: a.type ?? null,
       state: a.state === 'running' ? 'running' : 'ended', stateLabel: a.state, output: a.tokens ?? null,
@@ -788,7 +780,7 @@ function sessionGraph(sessions, folded = new Set(), unfolded = new Set()) {
   }
 }
 
-const LANE = { GAP: 22, ROW_GAP: 26, MARGIN: 12, STRIP_H: 30, STRIP_GAP: 10, STRIP_PAD: 14, LINE_GAP: 2, FIT_PAD: 12, SUB_COLS: 3, OPEN_K: 0.9 }
+const LANE = { GAP: 22, ROW_GAP: 26, MARGIN: 12, LINE_GAP: 2, FIT_PAD: 12, SUB_COLS: 3, OPEN_K: 0.9 }
 const FONTS = {
   title: { size: 13, weight: 600, mono: false },
   label: { size: 12, weight: 600, mono: false },
@@ -814,6 +806,7 @@ function nodeLines(n) {
   if (n.kind === 'group') {
     lines.below.push(line(n.label, FONTS.small, 'muted'))
   } else if (n.kind === 'session') {
+    lines.above.push(line(n.stateLabel, FONTS.mono, 'tone'), line(shorten(n.label, 40), FONTS.title, 'text'))
     lines.below.push(line(`${formatTokens(n.output)} out`, FONTS.mono, 'tone'))
   } else if (n.kind === 'workflow') {
     lines.right.push(line(shorten(n.label, 28), FONTS.label, 'text'), line(running ? 'in progress' : n.stateLabel, FONTS.small, running ? 'accent' : 'muted'))
@@ -848,38 +841,20 @@ function nodeBox(n, measure) {
   }
 }
 
-// The parts of a block's strip, left to right.
-function stripParts(block) {
-  const parts = [
-    { text: block.folded ? '▸' : '▾', font: FONTS.label, color: 'muted' },
-    { text: block.title, font: FONTS.title, color: 'text' },
-    { text: block.stateLabel, font: FONTS.mono, color: block.state === 'working' ? 'accent' : block.state === 'ended' ? 'muted' : 'blocked' },
-  ]
-  if (block.flag) parts.push({ text: '⚑', font: FONTS.label, color: 'blocked' })
-  if (block.running || block.finished) parts.push({ text: `${block.running} running · ${block.finished} finished`, font: FONTS.small, color: 'muted' })
-  if (block.cwd) parts.push({ text: block.cwd, font: FONTS.tiny, color: 'muted' })
-  return parts
-}
-
-// The layout of the graph (pure; text widths come from `measure(text, css)`): blocks one under another, each a strip
-// and, unless folded, a row with the session node at the left and its clusters (a subagent with its children to its
-// right, a workflow with its agents in a grid under it, `+N finished`) to its right, wrapped at `width`.
-// Returns `{ width, natural, nodes: Map(id → {x, y, box}), strips, bounds }`.
+// The layout of the graph (pure; text widths come from `measure(text, css)`): sessions one under another, each a row
+// with its node at the left and its clusters (a subagent with its children to its right, a workflow with its agents in
+// a grid under it, `+N finished`) to its right, wrapped at `width`. Returns `{ width, natural, nodes: Map(id → {x, y,
+// box}), bounds }`.
 function sessionLayout(graph, measure, width) {
   const nodes = new Map()
-  const strips = []
   const byId = new Map(graph.nodes.map((n) => [n.id, n]))
   const box = (id) => nodeBox(byId.get(id), measure)
   let y = LANE.MARGIN
   let natural = 0
   for (const block of graph.blocks) {
-    const stripWidth = stripParts(block).reduce((sum, p) => sum + measure(p.text, fontCss(p.font)) + LANE.STRIP_PAD, LANE.MARGIN + 8)
-    strips.push({ id: block.id, x: 0, top: y, height: LANE.STRIP_H, block, natural: stripWidth })
-    natural = Math.max(natural, Math.min(stripWidth, 640))
-    y += LANE.STRIP_H + LANE.STRIP_GAP
-    if (block.folded) continue
     const session = block.nodes.find((n) => n.kind === 'session')
     const sb = box(session.id)
+    natural = Math.max(natural, LANE.MARGIN + sb.l + sb.r)
     // The clusters, each measured: its width and its height above and below the row's line.
     const clusters = block.clusters.map((c) => {
       const rb = box(c.root)
@@ -942,9 +917,8 @@ function sessionLayout(graph, measure, width) {
     y = bottom + LANE.ROW_GAP
   }
   const right = Math.max(width, natural)
-  for (const s of strips) s.right = right
   const bounds = { x0: 0, y0: 0, x1: right + LANE.MARGIN, y1: Math.max(y, LANE.MARGIN * 2) }
-  return { width, natural, nodes, strips, bounds }
+  return { width, natural, nodes, bounds }
 }
 
 // The curve of an edge as cubic Bézier segments: `[x0, y0, c1x, c1y, c2x, c2y, x1, y1, …]`.
@@ -1016,19 +990,13 @@ function toWorld(view, px, py) {
   return [(px - view.tx) / view.k, (py - view.ty) / view.k]
 }
 
-// The session whose strip lies under the world point `(x, y)`, else `null`.
-function stripHit(strips, x, y) {
-  const strip = (strips || []).find((s) => x >= s.x + 4 && x <= s.right && y >= s.top && y <= s.top + s.height)
-  return strip ? strip.id : null
-}
 </script>
 
 <script id="graph">
 // Drawing the agents graph on the canvas. The layout keeps its wrap width from the opening (the section's width) until
 // Fit chooses another; new data and a resize keep it. A view `{k, tx, ty}` is `open` (a readable scale at the top),
 // `fit` (the whole graph) or `user` (after the wheel or a drag); in `user` the view stays with new data and a resize,
-// only below `kmin` it comes to `kmin`. A click on a strip folds or unfolds its session (`toggle(id)`); a click on a
-// session's node shows its terminal (`show(terminal)`).
+// only below `kmin` it comes to `kmin`. A click on a session's node shows its terminal (`show(terminal)`).
 const graphView = (() => {
   const box = document.getElementById('graph-box')
   const canvas = document.getElementById('gc')
@@ -1040,7 +1008,6 @@ const graphView = (() => {
   const DRAG_PX = 3
 
   let graph = null
-  let onToggle = null
   let onShow = null
   let layout = null
   let wrap = null // the wrap width of the layout; `null` until the section was measured
@@ -1158,20 +1125,6 @@ const graphView = (() => {
     ctx.fill()
   }
 
-  // The strip of every session: the arrow, its name, state, ⚑, counts and folder.
-  function drawStrips() {
-    const colors = { text: C.text, muted: C.muted, accent: C.accent, blocked: C.blocked }
-    for (const strip of layout.strips) {
-      ctx.fillStyle = rgba(strip.block.flag ? C.blocked : C.muted, strip.block.flag ? 0.14 : 0.1)
-      ctx.fillRect(strip.x + 4, strip.top, strip.right - strip.x - 4, strip.height)
-      let x = strip.x + LANE.MARGIN + 4
-      for (const part of stripParts(strip.block)) {
-        put(part.text, x, strip.top + strip.height / 2, part.font, colors[part.color], 'left')
-        x += measure(part.text, fontCss(part.font)) + LANE.STRIP_PAD
-      }
-    }
-  }
-
   function drawEdge(e, time) {
     const c = e.c
     const live = isLive(e)
@@ -1216,7 +1169,6 @@ const graphView = (() => {
     const off = moving ? (time * 6) % step : 0
     for (let x = -step + off; x < W; x += step) for (let y = 0; y < H; y += step) ctx.fillRect(x, y, 1.5, 1.5)
     ctx.setTransform(dpr * view.k, 0, 0, dpr * view.k, dpr * view.tx, dpr * view.ty)
-    drawStrips()
     for (const e of edges) drawEdge(e, time)
     for (const n of graph.nodes) if (layout.nodes.has(n.id)) drawAgent(n, ...pos(n, time), time)
   }
@@ -1370,11 +1322,6 @@ const graphView = (() => {
     }
     return null
   }
-  function stripAt(mx, my) {
-    if (!layout) return null
-    const [wx, wy] = toWorld(view, mx, my)
-    return stripHit(layout.strips, wx, wy)
-  }
   function refreshHover() {
     hover = pick(mouse[0], mouse[1])
     if (hover) showTip(hover, mouse[0], mouse[1])
@@ -1423,27 +1370,14 @@ const graphView = (() => {
     view = { k: view.k, tx: drag.tx + dx, ty: drag.ty + dy }
     repaint()
   })
-  // The strip the first click of a double click toggled: toggling changes the layout, so the second click might not
-  // find it under the pointer.
-  let pairStrip = null
   window.addEventListener('mouseup', (event) => {
-    let strip = null
     let node = null
-    if (drag && !drag.moved && event.target === canvas) {
-      const point = canvasPoint(event)
-      strip = event.detail === 2 ? pairStrip : stripAt(...point)
-      if (event.detail !== 2) pairStrip = strip
-      if (strip === null && event.detail === 1) node = pick(...point)
-    }
+    if (drag && !drag.moved && event.target === canvas && event.detail === 1) node = pick(...canvasPoint(event))
     drag = null
     canvas.classList.remove('dragging')
-    if (strip !== null && onToggle) onToggle(strip)
-    else if (node && node.kind === 'session' && node.terminal && onShow) onShow(node.terminal)
+    if (node && node.kind === 'session' && node.terminal && onShow) onShow(node.terminal)
   })
-  // A double click on a strip toggles its session twice; Fit is a double click elsewhere.
-  canvas.addEventListener('dblclick', () => {
-    if (pairStrip === null) showFit()
-  })
+  canvas.addEventListener('dblclick', showFit)
   document.getElementById('fit').addEventListener('click', showFit)
   // The legend: an overlay in the corner of the canvas behind `?`. A second click on `?`, `Esc` and a click outside
   // hide it.
@@ -1464,7 +1398,7 @@ const graphView = (() => {
     if (drag) return
     mouse = canvasPoint(event)
     const node = pick(mouse[0], mouse[1])
-    canvas.classList.toggle('toggle', stripAt(mouse[0], mouse[1]) !== null || Boolean(node && node.kind === 'session' && node.terminal))
+    canvas.classList.toggle('toggle', Boolean(node && node.kind === 'session' && node.terminal))
     refreshHover()
     if (!raf) repaint()
   })
@@ -1485,10 +1419,9 @@ const graphView = (() => {
   }).observe(box)
 
   return {
-    update(next, toggle, show) {
+    update(next, show) {
       // New data every few seconds: the node under the pointer stays highlighted and the view stays.
       const hoverId = hover && hover.id
-      onToggle = toggle
       onShow = show
       graph = next
       $('graph-live').hidden = !next.live
@@ -1503,8 +1436,8 @@ const graphView = (() => {
   }
 })()
 
-function renderGraph(graph, toggle, show) {
-  graphView.update(graph, toggle, show)
+function renderGraph(graph, show) {
+  graphView.update(graph, show)
 }
 </script>
 
@@ -4760,47 +4693,6 @@ function showError(text) {
   $('error').hidden = false
 }
 
-// Sessions the user folded (`folded`) or unfolded after they ended (`unfolded`); the window keeps them in its memory.
-const folded = new Set()
-const unfolded = new Set()
-let memoryLoaded = false
-
-async function loadFolds() {
-  try {
-    const text = await panesmith.memory.load()
-    const data = text ? JSON.parse(text) : null
-    for (const id of Array.isArray(data && data.folded) ? data.folded : []) if (typeof id === 'string') folded.add(id)
-    for (const id of Array.isArray(data && data.unfolded) ? data.unfolded : []) if (typeof id === 'string') unfolded.add(id)
-  } catch (error) {
-    console.warn('cockpit: the folds could not be read', error)
-  }
-  memoryLoaded = true
-  render()
-}
-
-// Forgets the folds of sessions that are gone, so the memory does not grow.
-function saveFolds() {
-  if (!memoryLoaded) return
-  const known = new Set((current && current.sessions || []).map((s) => s.id))
-  const keep = (set) => [...set].filter((id) => known.has(id))
-  Promise.resolve(panesmith.memory.save(JSON.stringify({ folded: keep(folded), unfolded: keep(unfolded) })))
-    .catch((error) => console.warn('cockpit: the folds could not be saved', error))
-}
-
-function toggleSession(id) {
-  const session = current && (current.sessions || []).find((s) => s.id === id)
-  if (!session) return
-  if (isFolded(session, folded, unfolded)) {
-    folded.delete(id)
-    if (session.state === 'ended') unfolded.add(id)
-  } else {
-    unfolded.delete(id)
-    if (session.state !== 'ended') folded.add(id)
-  }
-  saveFolds()
-  render()
-}
-
 function showTerminal(terminal) {
   Promise.resolve(panesmith.terminals.show(terminal)).catch((error) => showError(`The terminal cannot be shown: ${(error && error.message) || error}`))
 }
@@ -4821,9 +4713,9 @@ function renderHeader(graph) {
 
 function render() {
   if (!current) return
-  const graph = sessionGraph(current.sessions, folded, unfolded)
+  const graph = sessionGraph(current.sessions)
   renderHeader(graph)
-  renderGraph(graph, toggleSession, showTerminal)
+  renderGraph(graph, showTerminal)
 }
 
 function onMessage(message) {
@@ -4849,7 +4741,6 @@ panesmith.backend.onExit((info) => {
   gitPart.onExit(info)
 })
 panesmith.backend.send({ type: 'state' })
-loadFolds()
 filesPart.start()
 gitPart.start()
 </script>

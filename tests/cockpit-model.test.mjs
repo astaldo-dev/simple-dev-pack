@@ -7,8 +7,8 @@ import vm from 'node:vm'
 const html = readFileSync(new URL('../apps/cockpit/index.html', import.meta.url), 'utf8')
 const source = html.match(/<script id="model">([\s\S]*?)<\/script>/)[1]
 const model = vm.createContext({})
-vm.runInContext(`${source}\nthis.api = { sessionGraph, sessionLayout, stripParts, formatTokens, isFolded }`, model)
-const { sessionGraph: graphOf, sessionLayout, stripParts, formatTokens } = model.api
+vm.runInContext(`${source}\nthis.api = { sessionGraph, sessionLayout, formatTokens }`, model)
+const { sessionGraph: graphOf, sessionLayout, formatTokens } = model.api
 // Values of the vm context have its prototypes: through JSON they compare as plain values here.
 const plain = (value) => JSON.parse(JSON.stringify(value))
 const sessionGraph = (...args) => { const graph = graphOf(...args); return { ...graph, blocks: plain(graph.blocks) } }
@@ -37,18 +37,15 @@ test('a running session shows its running agents, the ended ones as +N finished'
   assert.equal(graph.totals.output, 1018)
 })
 
-test('an ended session is folded until the user unfolds it; a live one until they fold it', () => {
-  const sessions = [session('a', 'ended'), session('b', 'idle')]
-  assert.deepEqual(sessionGraph(sessions).blocks.map((b) => b.folded), [true, false])
-  assert.deepEqual(sessionGraph(sessions, new Set(['b']), new Set(['a'])).blocks.map((b) => b.folded), [false, true])
-  assert.equal(sessionGraph(sessions).blocks[0].nodes.length, 0, 'a folded session draws no nodes')
+test('an ended session is only its node', () => {
+  const graph = sessionGraph([session('a', 'ended', [{ id: 's1', kind: 'subagent', label: 'x', parent: 'a', state: 'ended' }]), session('b', 'idle')])
+  assert.deepEqual(graph.blocks.map((b) => [b.folded, b.nodes.map((n) => n.kind)]), [[true, ['session']], [false, ['session']]])
 })
 
-test('a session waiting for a permission has a flag in its strip', () => {
+test('a session waiting for a permission says so with a flag', () => {
   const [block] = sessionGraph([session('a', 'waiting', [], { waiting: 'permission prompt' })]).blocks
   assert.equal(block.flag, true)
-  assert.ok(stripParts(block).some((p) => p.text === '⚑'))
-  assert.ok(stripParts(block).some((p) => p.text === 'waiting: permission prompt'))
+  assert.equal(block.nodes[0].stateLabel, '⚑ waiting: permission prompt')
 })
 
 test('the layout stacks the blocks and wraps the agents at the width', () => {
@@ -59,8 +56,7 @@ test('the layout stacks the blocks and wraps the agents at the width', () => {
   const rows = (layout) => new Set(agents.map((a) => layout.nodes.get(`a:a:${a.id}`).y)).size
   assert.equal(rows(wide), 1)
   assert.ok(rows(narrow) > 1)
-  assert.equal(wide.strips.length, 2)
-  assert.ok(wide.strips[1].top > wide.nodes.get('s:a').y, 'the second block is under the first')
+  assert.ok(wide.nodes.get('s:b').y > wide.nodes.get('s:a').y, 'the second session is under the first')
   assert.ok(narrow.bounds.y1 > wide.bounds.y1)
 })
 

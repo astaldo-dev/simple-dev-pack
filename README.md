@@ -4,12 +4,14 @@ A pack for [Panesmith](https://astaldo.dev): a terminal for your agent beside
 a **Cockpit**, one window with
 
 - **Agents:** the Claude Code sessions running in the terminals of the
-  cockpit's layout, each as a strip with its state (working, waiting for
-  input, ⚑ waiting for your permission, ended) and, while it runs, its
-  running subagents and workflows as a live graph; those that ended fold into
-  `+N finished`. An ended session folds itself; click a strip to fold or
-  unfold it, click a session to show its terminal. The size of a node is its
-  output tokens. Only Claude Code is known so far; other agents do not show.
+  cockpit's layout, each a node with its name and state above it (working,
+  waiting for input, ⚑ waiting for your permission, ended) and, while it
+  runs, its running subagents and workflows to its right as a live graph;
+  those that ended fold into `+N finished`, an ended session is only its
+  node. Click a session to show its terminal. The size of a node is its
+  output tokens. Only Claude Code is known so far, and only sessions running
+  in a terminal of the layout; other agents and background sessions do not
+  show.
 - **Files:** the folders the sessions work in, and folders you add. Browse,
   edit and save files with syntax highlighting, Markdown with a preview and
   Mermaid diagrams, find in a file (Ctrl+F) and in all of them
